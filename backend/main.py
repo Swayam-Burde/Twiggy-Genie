@@ -1,7 +1,16 @@
-"""Stage 0 FastAPI application for Twiggy Genie."""
+"""Stage 0 FastAPI application and router for Twiggy Genie."""
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+router = APIRouter()
+
+
+@router.get("/health")
+def health() -> dict[str, str]:
+    """Health check endpoint for Hugging Face Space and uptime monitors."""
+    return {"status": "ok", "service": "twiggy-genie"}
+
 
 app = FastAPI(
     title="Twiggy Genie API",
@@ -16,9 +25,4 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.get("/health")
-def health() -> dict[str, str]:
-    """Health check endpoint for Hugging Face Space and uptime monitors."""
-    return {"status": "ok", "service": "twiggy-genie"}
+app.include_router(router)

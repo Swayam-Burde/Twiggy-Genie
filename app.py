@@ -1,11 +1,20 @@
-"""Hugging Face Space entrypoint hosting FastAPI + mounted Gradio status page."""
+"""Hugging Face Gradio Space entrypoint hosting FastAPI routes via gradio.Server."""
 
-import gradio as gr
+from fastapi.middleware.cors import CORSMiddleware
+from gradio import Server
 
-from backend.main import app
+from backend.main import router
 
-with gr.Blocks(title="Twiggy Genie Backend") as demo:
-    gr.Markdown("# Twiggy Genie Backend\nFastAPI + MCP Server is running. Check `/health` for status.")
+app = Server(title="Twiggy Genie Backend")
 
-# Mount Gradio under /gradio so FastAPI owns /, /health, /api/*, and /mcp
-app = gr.mount_gradio_app(app, demo, path="/gradio")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+app.include_router(router)
+
+if __name__ == "__main__":
+    app.launch()
