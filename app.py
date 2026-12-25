@@ -5,16 +5,23 @@ from gradio import Server
 
 from backend.main import router
 
-app = Server(title="Twiggy Genie Backend")
+demo = Server(title="Twiggy Genie Backend")
 
-app.add_middleware(
+demo.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(router)
+demo.include_router(router)
+
+
+@demo.api(name="ping")
+def ping(name: str = "world") -> str:
+    """Simple Gradio API endpoint so Gradio Space stays active."""
+    return f"pong: {name}"
+
 
 if __name__ == "__main__":
-    app.launch()
+    demo.launch(ssr_mode=False)
