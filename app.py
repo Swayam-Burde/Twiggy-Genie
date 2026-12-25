@@ -1,5 +1,6 @@
 """Hugging Face Gradio Space entrypoint hosting FastAPI routes via gradio.Server."""
 
+import spaces
 from fastapi.middleware.cors import CORSMiddleware
 from gradio import Server
 
@@ -15,6 +16,12 @@ demo.add_middleware(
     allow_headers=["*"],
 )
 demo.include_router(router)
+
+
+@spaces.GPU
+def gpu_ping(text: str = "ok") -> str:
+    """ZeroGPU-decorated function required by HF free-tier Gradio Spaces."""
+    return text
 
 
 @demo.api(name="ping")
