@@ -292,6 +292,7 @@ def run_genie_turn(
     meta: dict[str, Any] = {"provider": "deterministic", "model": "rule-mcp", "tokens": 0, "cost_usd": 0.0}
 
     reply: str | None = None
+    fallback_errors: list[str] = []
     if use_llm:
         gemini_key = os.environ.get("GEMINI_API_KEY", config.GEMINI_API_KEY)
         groq_key = os.environ.get("GROQ_API_KEY", config.GROQ_API_KEY)
@@ -306,9 +307,12 @@ def run_genie_turn(
                 reply, llm_meta = _run_langgraph_llm(prov, db, user, message, history, trace, emit)
                 meta.update(llm_meta)
                 break
-            except Exception:
-                # Automatic fallback to next provider (Groq) or deterministic engine
+            except Exception as exc:
+                fallback_errors.append(f"{prov}: {type(exc).__name__}: {str(exc)[:120]}")
                 continue
+
+    if fallback_errors and meta["provider"] == "deterministic":
+        meta["fallback_reason"] = " | ".join(fallback_errors)
 
     if reply is None:
         reply, state = _run_deterministic_turn(db, user, message, state, trace, emit=emit)
@@ -487,8 +491,43 @@ def _run_deterministic_turn(
             return f"Order **{res['order_id']}** has been cancelled.", state
         return f"Cannot cancel order: {res.get('message')}", state
 
-    # 3. Multi-turn cart edits
+    # 3. Multi-turn cart edits, clear/remove, & "my usual"
     _, current_cart = _run_tool_traced(db, user, "view_cart", {}, trace, emit=emit)
+
+    if any(p in low for p in ("clear cart", "empty cart", "start over", "reset cart")):
+        commerce_service.clear_cart(db, user)
+        state.pop("pending_confirmation_id", None)
+        return "Cleared your cart! What would you like to order instead?", state
+
+    if any(p in low for p in ("usual", "same as last time", "reorder", "last order")):
+        past = commerce_service.list_orders(db, user)
+        valid_past = [o for o in past if o["status"] != "CANCELLED" and o["items"]]
+        if valid_past:
+            last_o = valid_past[0]
+            first_item = last_o["items"][0]
+            ok_u, _ = _run_tool_traced(
+                db, user, "add_to_cart", {"dish_id": first_item["dish_id"], "quantity": first_item["quantity"], "replace_cart_if_different_restaurant": True}, trace, emit=emit
+            )
+            if ok_u:
+                ok_p, prev = _run_tool_traced(db, user, "preview_order", {}, trace, emit=emit)
+                if ok_p:
+                    state["pending_confirmation_id"] = prev["confirmation_id"]
+                    state["pending_total"] = prev["total_amount"]
+                    state["pending_high_value"] = prev["requires_high_value_confirm"]
+                    return (
+                        f"Added your usual **{first_item['quantity']}x {first_item['name']}** from **{last_o['restaurant_name']}** "
+                        f"(Total: ₹{prev['total_amount']}, ETA ~{prev['eta_minutes']} mins). Reply **yes** to confirm!",
+                        state,
+                    )
+        return "You don't have any past orders yet! Tell me what cuisine or dish you'd like today.", state
+
+    if any(p in low for p in ("show menu", "what else do they have", "full menu")) and current_cart.get("restaurant_id"):
+        ok_m, menu = _run_tool_traced(db, user, "get_menu", {"restaurant_id": current_cart["restaurant_id"]}, trace, emit=emit)
+        if ok_m and menu.get("dishes"):
+            top_m = menu["dishes"][:6]
+            lines = [f"- **{d['name']}** — ₹{d['price']}, spice {d['spice_level']}/5, ~{d['delivery_eta_minutes']}m" for d in top_m]
+            return f"Safe menu highlights from **{current_cart['restaurant_name']}**:\n" + "\n".join(lines), state
+
     if any(p in low for p in ("make it two", "make it 2", "ek aur", "add one more", "double")):
         if not current_cart.get("items"):
             return "Your cart is currently empty! Which dish would you like me to add two of?", state
