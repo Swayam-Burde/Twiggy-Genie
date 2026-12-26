@@ -390,7 +390,36 @@ export default function HomePage() {
               });
               setCart(c);
             }}
-            onConfirmOrder={() => handleSend("yes")}
+            onConfirmOrder={async () => {
+              try {
+                const prev = await apiFetch<{
+                  confirmation_id: string;
+                  total_amount: number;
+                  requires_high_value_confirm: boolean;
+                }>("/api/orders/preview", token, {
+                  method: "POST",
+                  body: JSON.stringify({}),
+                });
+                let confirmHighValue = false;
+                if (prev.requires_high_value_confirm) {
+                  const ok = window.confirm(
+                    `Order total is ₹${prev.total_amount} (above ₹2,000). Confirm placing this high-value order?`
+                  );
+                  if (!ok) return;
+                  confirmHighValue = true;
+                }
+                await apiFetch("/api/orders", token, {
+                  method: "POST",
+                  body: JSON.stringify({
+                    confirmation_id: prev.confirmation_id,
+                    confirm_high_value: confirmHighValue,
+                  }),
+                });
+                await refreshCartAndOrders(token);
+              } catch (err) {
+                alert(err instanceof Error ? err.message : "Could not place order");
+              }
+            }}
           />
           <OrdersPanel
             orders={orders}
