@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Send, Settings, Sparkles, UserCheck, Wrench } from "lucide-react";
+import { PlusCircle, Send, Settings, Sparkles, UserCheck, Wrench } from "lucide-react";
 import {
   apiFetch,
   CartData,
@@ -31,6 +31,23 @@ const QUICK_PROMPTS = [
   "yes",
 ];
 
+function FormattedText({ text }: { text: string }) {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith("**") && part.endsWith("**") ? (
+          <strong key={i} className="font-semibold text-white">
+            {part.slice(2, -2)}
+          </strong>
+        ) : (
+          <React.Fragment key={i}>{part}</React.Fragment>
+        )
+      )}
+    </>
+  );
+}
+
 export default function HomePage() {
   const [token, setToken] = useState("");
   const [user, setUser] = useState<UserProfile | null>(null);
@@ -49,6 +66,7 @@ export default function HomePage() {
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [sessionId, setSessionId] = useState(() => "web-" + Math.random().toString(36).slice(2, 10));
+  const [activeTool, setActiveTool] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const refreshCartAndOrders = useCallback(async (tok: string) => {
@@ -142,7 +160,10 @@ export default function HomePage() {
       let accText = "";
       const liveTrace: ToolTraceItem[] = [];
       await streamChat(token, msg, sessionId, (evt) => {
-        if (evt.type === "tool_result" && evt.tool) {
+        if (evt.type === "tool_start" && evt.tool) {
+          setActiveTool(evt.tool);
+        } else if (evt.type === "tool_result" && evt.tool) {
+          setActiveTool(null);
           liveTrace.push({
             tool: evt.tool,
             args: evt.args || {},
@@ -210,6 +231,22 @@ export default function HomePage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSessionId("web-" + Math.random().toString(36).slice(2, 10));
+              setMessages([
+                {
+                  id: "welcome-" + Date.now(),
+                  role: "assistant",
+                  content: "Started a fresh chat! Tell me what you'd like to eat.",
+                },
+              ]);
+            }}
+          >
+            <PlusCircle className="h-3.5 w-3.5" /> New Chat
+          </Button>
           <Button variant="secondary" size="sm" onClick={() => setProfileOpen(true)}>
             <Settings className="h-3.5 w-3.5" /> Profile
           </Button>
@@ -261,7 +298,15 @@ export default function HomePage() {
                       : "rounded-bl-sm border border-slate-800 bg-slate-950/80 text-slate-100"
                   }`}
                 >
-                  {m.content || (m.streaming ? "Thinking..." : "")}
+                  {m.content ? (
+                    <FormattedText text={m.content} />
+                  ) : m.streaming ? (
+                    <span className="text-slate-400">
+                      {activeTool ? `Running ${activeTool}...` : "Thinking..."}
+                    </span>
+                  ) : (
+                    ""
+                  )}
 
                   {m.toolTrace && m.toolTrace.length > 0 && (
                     <details className="mt-3 border-t border-slate-800 pt-2 text-xs">
