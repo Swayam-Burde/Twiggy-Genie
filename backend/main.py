@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.database import Base, SessionLocal, engine
 from backend.routers.auth_router import router as auth_router
 from backend.routers.commerce_router import router as commerce_router
+from backend.routers.mcp_router import router as mcp_router
 from backend.seed import seed_database
 
 router = APIRouter()
@@ -21,6 +22,7 @@ def health() -> dict[str, str]:
 
 router.include_router(auth_router)
 router.include_router(commerce_router)
+router.include_router(mcp_router)
 
 
 def init_app_data() -> None:
