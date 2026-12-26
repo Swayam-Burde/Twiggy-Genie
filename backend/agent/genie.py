@@ -398,12 +398,27 @@ def _extract_constraints(text: str) -> dict[str, Any]:
         for term in (
             "prawn", "chicken", "paneer", "biryani", "dosa", "idli", "vada", "upma",
             "fried rice", "noodles", "manchurian", "momos", "chaat", "samosa",
-            "pav bhaji", "salad", "gulab", "kulfi", "brownie", "dal", "roti", "naan",
+            "pav bhaji", "chole", "bhature", "jeera rice", "dal", "daal", "roti", "naan",
+            "butter chicken", "tikka", "kebab", "pulao", "khichdi", "paratha", "kulcha",
+            "gulab", "rasmalai", "kulfi", "brownie", "ice cream", "halwa", "kheer",
+            "salad", "lassi", "chai", "coffee", "juice", "shake", "drink", "soda",
         )
         if term in low
     ]
     if dish_terms:
-        out["query"] = " ".join(dish_terms[:2])
+        out["query"] = " ".join(dish_terms[:3])
+    else:
+        # Dynamic fallback: extract meaningful non-stopword tokens as dish query
+        stop = {
+            "i", "want", "to", "eat", "would", "like", "a", "an", "the", "some", "any",
+            "order", "add", "get", "me", "give", "please", "with", "and", "or", "for",
+            "something", "spicy", "mild", "light", "sweet", "under", "below", "in", "mins",
+            "minutes", "no", "without", "too", "also", "finish", "else", "other", "have",
+            "veg", "vegetarian", "jain", "nonveg", "from", "make", "it", "two", "one",
+        }
+        dyn = [t for t in re.findall(r"[a-z]{3,}", low) if t not in stop]
+        if dyn:
+            out["query"] = " ".join(dyn[:3])
 
     m_rid = re.search(r"\b(R\d{3})\b", text, re.IGNORECASE)
     if m_rid:
@@ -677,7 +692,7 @@ def _run_deterministic_turn(
             )
 
     # Broad craving / browsing without explicit order verb or specific dish -> suggest options first
-    has_order_verb = any(w in low for w in ("order", "add ", "get me", "mangwa", "make it", "book", "place"))
+    has_order_verb = any(w in low for w in ("order", "add ", "get me", "would like", "i'd like", "mangwa", "make it", "book", "place"))
     has_specific_dish = bool(c.get("query")) or bool(c.get("restaurant_id")) or bool(c.get("restaurant_name"))
     if (not has_order_verb and not has_specific_dish) or want_different:
         search_args: dict[str, Any] = {"city": profile.city, "limit": 10}
@@ -710,20 +725,24 @@ def _run_deterministic_turn(
     if is_additive and current_cart.get("restaurant_id"):
         # Keep existing cart items by adding from the same restaurant first
         same_rid = current_cart["restaurant_id"]
-        menu_args: dict[str, Any] = {"restaurant_id": same_rid}
-        for k in ("max_price", "min_spice", "max_spice", "max_eta_minutes", "query"):
-            if k in c:
-                menu_args[k] = c[k]
-        _, menu = _run_tool_traced(db, user, "get_menu", menu_args, trace, emit=emit)
+        _, menu = _run_tool_traced(db, user, "get_menu", {"restaurant_id": same_rid}, trace, emit=emit)
         dishes = menu.get("dishes") or []
         if is_sweet_request:
             sweet_dishes = [d for d in dishes if any(sw in d["name"].lower() for sw in dessert_words)]
             if sweet_dishes:
                 dishes = sweet_dishes
-        if not dishes and "query" in menu_args:
-            menu_args.pop("query")
-            _, menu = _run_tool_traced(db, user, "get_menu", menu_args, trace, emit=emit)
-            dishes = menu.get("dishes") or []
+        elif c.get("query"):
+            q_toks = [t for t in c["query"].lower().split() if len(t) > 1]
+            scored = sorted(
+                dishes,
+                key=lambda d: (
+                    sum(1 for t in q_toks if t in d["name"].lower()),
+                    d["rating"],
+                ),
+                reverse=True,
+            )
+            if scored and sum(1 for t in q_toks if t in scored[0]["name"].lower()) > 0:
+                dishes = scored
         if dishes:
             chosen_dish = dishes[0]
             ok_a, add_res = _run_tool_traced(
