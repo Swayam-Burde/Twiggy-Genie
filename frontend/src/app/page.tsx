@@ -21,6 +21,7 @@ interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   toolTrace?: ToolTraceItem[];
+  meta?: { provider?: string; model?: string; fallback_reason?: string };
   streaming?: boolean;
 }
 
@@ -181,6 +182,8 @@ export default function HomePage() {
             prev.map((m) => (m.id === botId ? { ...m, content: accText } : m))
           );
         } else if (evt.type === "done") {
+          const doneMeta = (evt as { meta?: ChatMessage["meta"] }).meta;
+          if (doneMeta) console.debug("[Genie LLM]", doneMeta);
           setMessages((prev) =>
             prev.map((m) =>
               m.id === botId
