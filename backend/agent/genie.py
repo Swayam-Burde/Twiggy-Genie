@@ -75,6 +75,11 @@ VAGUE_INPUTS = {
 }
 
 
+class AgentState(TypedDict):
+    messages: Annotated[list[Any], operator.add]
+    steps: int
+
+
 def _build_system_prompt(user: User) -> str:
     p = user.profile
     return (
@@ -221,10 +226,6 @@ def _invoke_langgraph(
     tools = _build_langchain_tools(db, user, trace, emit)
     llm_with_tools = llm.bind_tools(tools)
     tool_map = {t.name: t for t in tools}
-
-    class AgentState(TypedDict):
-        messages: Annotated[list[Any], operator.add]
-        steps: int
 
     def call_model(state: AgentState) -> dict[str, Any]:
         resp = llm_with_tools.invoke(state["messages"])
