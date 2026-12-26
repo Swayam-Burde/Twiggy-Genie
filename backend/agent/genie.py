@@ -543,6 +543,55 @@ def _run_deterministic_turn(
             lines = [f"- **{d['name']}** — ₹{d['price']}, spice {d['spice_level']}/5, ~{d['delivery_eta_minutes']}m" for d in top_m]
             return f"Safe menu highlights from **{current_cart['restaurant_name']}**:\n" + "\n".join(lines), state
 
+    # 3b. Picking from last suggested options by number ("1", "2", "option 2") or name
+    last_suggested: list[dict[str, Any]] = state.get("last_suggested_items") or []
+    if last_suggested:
+        m_num = re.match(r"^(?:option\s+|#)?([1-4])$", clean_low)
+        picked: dict[str, Any] | None = None
+        if m_num:
+            idx = int(m_num.group(1)) - 1
+            if 0 <= idx < len(last_suggested):
+                picked = last_suggested[idx]
+        elif any(w in low for w in ("replace", "instead", "swap", "switch")):
+            q_toks = [t for t in re.findall(r"[a-z]{3,}", low) if t not in {"replace", "with", "instead", "swap", "switch", "the", "for", "order"}]
+            if q_toks:
+                picked = max(
+                    last_suggested,
+                    key=lambda d: sum(1 for t in q_toks if t in d["name"].lower()),
+                )
+                if sum(1 for t in q_toks if t in picked["name"].lower()) == 0:
+                    picked = None
+        if picked:
+            should_replace = bool(state.get("pending_replace_mode")) or any(
+                w in low for w in ("replace", "instead", "swap", "switch")
+            )
+            ok_a, add_res = _run_tool_traced(
+                db,
+                user,
+                "add_to_cart",
+                {
+                    "dish_id": picked["id"],
+                    "quantity": 1,
+                    "replace_cart_if_different_restaurant": should_replace or not current_cart.get("items"),
+                },
+                trace,
+                emit=emit,
+            )
+            if ok_a:
+                state.pop("pending_replace_mode", None)
+                ok_p, prev = _run_tool_traced(db, user, "preview_order", {}, trace, emit=emit)
+                if ok_p:
+                    state["pending_confirmation_id"] = prev["confirmation_id"]
+                    state["pending_total"] = prev["total_amount"]
+                    state["pending_high_value"] = prev["requires_high_value_confirm"]
+                    return (
+                        f"Added **{picked['name']}** from **{picked['restaurant_name']}** "
+                        f"(Total: ₹{prev['total_amount']}, ETA ~{prev['eta_minutes']} mins).\n"
+                        "Reply **yes** (or use the Cart button) to place this order!",
+                        state,
+                    )
+            return f"Could not add {picked['name']}: {add_res.get('message')}", state
+
     if any(p in low for p in ("make it two", "make it 2", "ek aur", "add one more", "double")):
         if not current_cart.get("items"):
             return "Your cart is currently empty! Which dish would you like me to add two of?", state
@@ -691,17 +740,20 @@ def _run_deterministic_turn(
                 state,
             )
 
-    # Broad craving / browsing without explicit order verb or specific dish -> suggest options first
+    # Broad craving / browsing without specific dish or full constraints -> suggest numbered options first
     has_order_verb = any(w in low for w in ("order", "add ", "get me", "would like", "i'd like", "mangwa", "make it", "book", "place"))
     has_specific_dish = bool(c.get("query")) or bool(c.get("restaurant_id")) or bool(c.get("restaurant_name"))
-    if (not has_order_verb and not has_specific_dish) or want_different:
+    has_full_constraints = ("max_price" in c and "max_eta_minutes" in c)
+    if (not has_specific_dish and not has_full_constraints) or (not has_order_verb and not has_specific_dish) or want_different:
+        if want_different:
+            state["pending_replace_mode"] = True
         search_args: dict[str, Any] = {"city": profile.city, "limit": 10}
         for k in ("cuisine", "max_price", "max_eta_minutes", "min_spice", "max_spice"):
             if k in c:
                 search_args[k] = c[k]
         _, s_res = _run_tool_traced(db, user, "search_restaurants", search_args, trace, emit=emit)
         candidates: list[tuple[str, dict[str, Any]]] = []
-        for r in (s_res.get("restaurants") or [])[:5]:
+        for r in (s_res.get("restaurants") or [])[:6]:
             for d in r.get("sample_dishes") or []:
                 if d["id"] in excluded_ids:
                     continue
@@ -711,14 +763,15 @@ def _run_deterministic_turn(
         if candidates:
             top = candidates[:4]
             state["last_suggested_ids"] = [d["id"] for _, d in top]
+            state["last_suggested_items"] = [{**d, "restaurant_name": r_name} for r_name, d in top]
             lines = [
-                f"- **{d['name']}** ({r_name}) — ₹{d['price']}, spice {d['spice_level']}/5, ~{d['delivery_eta_minutes']}m"
-                for r_name, d in top
+                f"{idx + 1}. **{d['name']}** ({r_name}) — ₹{d['price']}, spice {d['spice_level']}/5, ~{d['delivery_eta_minutes']}m"
+                for idx, (r_name, d) in enumerate(top)
             ]
             return (
-                "Here are some safe options matching your profile:\n"
+                f"Here are some safe options in **{profile.city}** matching your profile:\n"
                 + "\n".join(lines)
-                + "\n\nTell me which one you'd like to add (or specify a budget/cuisine)!",
+                + "\n\nReply with a number (1–4) or dish name to add/replace!",
                 state,
             )
 
