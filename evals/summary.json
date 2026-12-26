@@ -3,9 +3,9 @@
   "passed": 40,
   "success_rate_pct": 100.0,
   "constraint_violations": 0,
-  "avg_tool_calls": 2.67,
-  "avg_latency_ms": 542.2,
-  "p95_latency_ms": 595.2,
+  "avg_tool_calls": 3.62,
+  "avg_latency_ms": 640.4,
+  "p95_latency_ms": 663.6,
   "total_cost_usd": 0.0,
   "providers": [
     "deterministic"

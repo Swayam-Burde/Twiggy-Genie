@@ -136,3 +136,8 @@ def test_agent_multi_item_and_broad_craving_suggestions(db_and_client):
         use_llm=False,
     )
     assert r2["cart"]["item_count"] >= 2
+
+    # 3. Additive named dish ("add chole bhature") should match Chole Bhature, not repeat Butter Chicken
+    r3 = run_genie_turn(db, user, "add chole bhature", session_id="s_multi", use_llm=False)
+    names = " ".join(i["name"].lower() for i in r3["cart"]["items"])
+    assert "chole" in names or "bhature" in names

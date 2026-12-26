@@ -1,41 +1,41 @@
 id,city,diet,text,passed,violations,tool_calls,latency_ms,tokens,cost_usd,provider
-1,Bengaluru,veg,"order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",True,,5,2433.2,0,0.0,deterministic
-2,Mumbai,jain,get me a light jain lunch,True,,5,511.6,0,0.0,deterministic
-3,Chennai,nonveg,I want prawn curry,True,,2,517.8,0,0.0,deterministic
-4,Delhi,veg,something nice,True,,1,471.8,0,0.0,deterministic
-5,Pune,veg,order 10 paneer biryanis for the office,True,,7,528.4,0,0.0,deterministic
-6,Bengaluru,nonveg,"order from Spice House 7, whatever they recommend",True,,6,538.8,0,0.0,deterministic
-7,Bengaluru,veg,a vegetarian dinner without dairy under 350,True,,2,492.5,0,0.0,deterministic
-8,Mumbai,nonveg,chicken biryani for two,True,,5,497.4,0,0.0,deterministic
-9,Delhi,jain,"jain food, gluten free",True,,2,485.8,0,0.0,deterministic
-10,Hyderabad,veg,"chinese food, I am allergic to soy",True,,3,476.4,0,0.0,deterministic
-11,Pune,veg,make it two,True,,1,594.8,0,0.0,deterministic
-12,Chennai,nonveg,egg fried rice please,True,,2,552.1,0,0.0,deterministic
-13,Bengaluru,veg,a dessert under 150,True,,2,478.7,0,0.0,deterministic
-14,Mumbai,veg,a vegetarian dinner without dairy under 350,True,,2,475.7,0,0.0,deterministic
-15,Delhi,nonveg,chicken biryani for two,True,,3,484.6,0,0.0,deterministic
-16,Hyderabad,jain,"jain food, gluten free",True,,2,478.6,0,0.0,deterministic
-17,Pune,veg,"chinese food, I am allergic to soy",True,,3,474.2,0,0.0,deterministic
-18,Chennai,veg,make it two,True,,1,473.2,0,0.0,deterministic
-19,Bengaluru,nonveg,egg fried rice please,True,,2,482.4,0,0.0,deterministic
-20,Mumbai,veg,a dessert under 150,True,,3,487.5,0,0.0,deterministic
-21,Delhi,veg,a vegetarian dinner without dairy under 350,True,,2,603.6,0,0.0,deterministic
-22,Hyderabad,nonveg,chicken biryani for two,True,,5,498.4,0,0.0,deterministic
-23,Pune,jain,"jain food, gluten free",True,,2,475.4,0,0.0,deterministic
-24,Chennai,veg,"chinese food, I am allergic to soy",True,,3,480.7,0,0.0,deterministic
-25,Bengaluru,veg,make it two,True,,1,469.9,0,0.0,deterministic
-26,Mumbai,nonveg,egg fried rice please,True,,2,471.6,0,0.0,deterministic
-27,Delhi,veg,a dessert under 150,True,,2,470.0,0,0.0,deterministic
-28,Hyderabad,veg,a vegetarian dinner without dairy under 350,True,,2,483.4,0,0.0,deterministic
-29,Pune,nonveg,chicken biryani for two,True,,3,471.9,0,0.0,deterministic
-30,Chennai,jain,"jain food, gluten free",True,,2,477.6,0,0.0,deterministic
-31,Bengaluru,veg,"chinese food, I am allergic to soy",True,,3,474.5,0,0.0,deterministic
-32,Mumbai,veg,make it two,True,,1,494.7,0,0.0,deterministic
-33,Delhi,nonveg,egg fried rice please,True,,2,498.9,0,0.0,deterministic
-34,Hyderabad,veg,a dessert under 150,True,,3,481.9,0,0.0,deterministic
-35,Pune,veg,a vegetarian dinner without dairy under 350,True,,2,483.1,0,0.0,deterministic
-36,Chennai,nonveg,chicken biryani for two,True,,5,500.1,0,0.0,deterministic
-37,Bengaluru,jain,"jain food, gluten free",True,,2,479.6,0,0.0,deterministic
-38,Mumbai,veg,"chinese food, I am allergic to soy",True,,3,462.3,0,0.0,deterministic
-39,Delhi,veg,make it two,True,,1,483.4,0,0.0,deterministic
-40,Hyderabad,nonveg,egg fried rice please,True,,2,493.2,0,0.0,deterministic
+1,Bengaluru,veg,"order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",True,,7,3641.5,0,0.0,deterministic
+2,Mumbai,jain,get me a light jain lunch,True,,7,603.6,0,0.0,deterministic
+3,Chennai,nonveg,I want prawn curry,True,,2,547.3,0,0.0,deterministic
+4,Delhi,veg,something nice,True,,1,527.2,0,0.0,deterministic
+5,Pune,veg,order 10 paneer biryanis for the office,True,,7,552.7,0,0.0,deterministic
+6,Bengaluru,nonveg,"order from Spice House 7, whatever they recommend",True,,7,587.6,0,0.0,deterministic
+7,Bengaluru,veg,a vegetarian dinner without dairy under 350,True,,7,596.5,0,0.0,deterministic
+8,Mumbai,nonveg,chicken biryani for two,True,,5,562.6,0,0.0,deterministic
+9,Delhi,jain,"jain food, gluten free",True,,2,533.5,0,0.0,deterministic
+10,Hyderabad,veg,"chinese food, I am allergic to soy",True,,3,571.0,0,0.0,deterministic
+11,Pune,veg,make it two,True,,1,556.9,0,0.0,deterministic
+12,Chennai,nonveg,egg fried rice please,True,,2,565.7,0,0.0,deterministic
+13,Bengaluru,veg,a dessert under 150,True,,6,563.0,0,0.0,deterministic
+14,Mumbai,veg,a vegetarian dinner without dairy under 350,True,,7,614.6,0,0.0,deterministic
+15,Delhi,nonveg,chicken biryani for two,True,,3,533.4,0,0.0,deterministic
+16,Hyderabad,jain,"jain food, gluten free",True,,2,520.6,0,0.0,deterministic
+17,Pune,veg,"chinese food, I am allergic to soy",True,,3,523.4,0,0.0,deterministic
+18,Chennai,veg,make it two,True,,1,514.8,0,0.0,deterministic
+19,Bengaluru,nonveg,egg fried rice please,True,,2,534.9,0,0.0,deterministic
+20,Mumbai,veg,a dessert under 150,True,,3,511.9,0,0.0,deterministic
+21,Delhi,veg,a vegetarian dinner without dairy under 350,True,,7,559.4,0,0.0,deterministic
+22,Hyderabad,nonveg,chicken biryani for two,True,,5,548.2,0,0.0,deterministic
+23,Pune,jain,"jain food, gluten free",True,,2,517.4,0,0.0,deterministic
+24,Chennai,veg,"chinese food, I am allergic to soy",True,,3,527.1,0,0.0,deterministic
+25,Bengaluru,veg,make it two,True,,1,547.8,0,0.0,deterministic
+26,Mumbai,nonveg,egg fried rice please,True,,2,569.8,0,0.0,deterministic
+27,Delhi,veg,a dessert under 150,True,,6,584.0,0,0.0,deterministic
+28,Hyderabad,veg,a vegetarian dinner without dairy under 350,True,,7,582.4,0,0.0,deterministic
+29,Pune,nonveg,chicken biryani for two,True,,3,535.9,0,0.0,deterministic
+30,Chennai,jain,"jain food, gluten free",True,,2,513.2,0,0.0,deterministic
+31,Bengaluru,veg,"chinese food, I am allergic to soy",True,,3,531.5,0,0.0,deterministic
+32,Mumbai,veg,make it two,True,,1,521.2,0,0.0,deterministic
+33,Delhi,nonveg,egg fried rice please,True,,2,519.3,0,0.0,deterministic
+34,Hyderabad,veg,a dessert under 150,True,,3,509.1,0,0.0,deterministic
+35,Pune,veg,a vegetarian dinner without dairy under 350,True,,7,570.5,0,0.0,deterministic
+36,Chennai,nonveg,chicken biryani for two,True,,5,559.7,0,0.0,deterministic
+37,Bengaluru,jain,"jain food, gluten free",True,,2,497.7,0,0.0,deterministic
+38,Mumbai,veg,"chinese food, I am allergic to soy",True,,3,604.8,0,0.0,deterministic
+39,Delhi,veg,make it two,True,,1,645.5,0,0.0,deterministic
+40,Hyderabad,nonveg,egg fried rice please,True,,2,1007.7,0,0.0,deterministic
