@@ -113,3 +113,26 @@ def test_agent_additive_cart_and_light_jain_lunch_not_dessert(db_and_client):
     # 2. Asking for something sweet too should append to cart rather than replacing
     r2 = run_genie_turn(db, user, "add something sweet too", session_id="s_jain", use_llm=False)
     assert r2["cart"]["item_count"] >= 2
+
+
+def test_agent_multi_item_and_broad_craving_suggestions(db_and_client):
+    db, _ = db_and_client
+    _, token = auth_service.create_user_with_token(
+        db, diet="nonveg", allergens=[], city="Bengaluru", default_budget=1500, is_eval=True
+    )
+    user = auth_service.resolve_user_by_token(db, token)
+
+    # 1. Broad craving ("i want to eat spicy") should suggest options, not auto-add
+    r1 = run_genie_turn(db, user, "i want to eat spicy", session_id="s_multi", use_llm=False)
+    assert r1["cart"]["item_count"] == 0
+    assert "safe options" in r1["reply"].lower()
+
+    # 2. Multi-item order should add multiple distinct dishes with requested quantities
+    r2 = run_genie_turn(
+        db,
+        user,
+        "I want to eat 1 butter chicken 3 garlic naan 1 dal fry",
+        session_id="s_multi",
+        use_llm=False,
+    )
+    assert r2["cart"]["item_count"] >= 2
