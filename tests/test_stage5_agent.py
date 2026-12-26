@@ -95,3 +95,21 @@ def test_agent_refuses_allergen_trap_and_streams_sse(db_and_client):
     assert sse.status_code == 200
     assert "data: " in sse.text
     assert '"type": "done"' in sse.text
+
+
+def test_agent_additive_cart_and_light_jain_lunch_not_dessert(db_and_client):
+    db, _ = db_and_client
+    _, token = auth_service.create_user_with_token(
+        db, diet="jain", allergens=[], city="Mumbai", default_budget=600, is_eval=True
+    )
+    user = auth_service.resolve_user_by_token(db, token)
+
+    # 1. Light jain lunch should not pick a dessert
+    r1 = run_genie_turn(db, user, "get me a light jain lunch", session_id="s_jain", use_llm=False)
+    assert r1["cart"]["item_count"] == 1
+    first_name = r1["cart"]["items"][0]["name"].lower()
+    assert not any(w in first_name for w in ("gulab", "rasmalai", "kulfi", "ice cream", "brownie"))
+
+    # 2. Asking for something sweet too should append to cart rather than replacing
+    r2 = run_genie_turn(db, user, "add something sweet too", session_id="s_jain", use_llm=False)
+    assert r2["cart"]["item_count"] >= 2
