@@ -169,18 +169,27 @@ def _run_langgraph_llm(
     trace: list[dict[str, Any]],
     emit: Callable[[dict[str, Any]], None] | None,
 ) -> tuple[str, dict[str, Any]]:
-    from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
-    from langgraph.graph import END, START, StateGraph
-
     if provider == "gemini":
         from langchain_google_genai import ChatGoogleGenerativeAI
 
-        model_name = os.environ.get("GEMINI_MODEL", config.GEMINI_MODEL)
-        llm = ChatGoogleGenerativeAI(
-            model=model_name,
-            google_api_key=os.environ.get("GEMINI_API_KEY", config.GEMINI_API_KEY),
-            temperature=0.2,
-        )
+        configured = os.environ.get("GEMINI_MODEL", config.GEMINI_MODEL)
+        candidates = []
+        for m in (configured, "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"):
+            if m and m not in candidates:
+                candidates.append(m)
+        last_err: Exception | None = None
+        for model_name in candidates:
+            try:
+                llm = ChatGoogleGenerativeAI(
+                    model=model_name,
+                    google_api_key=os.environ.get("GEMINI_API_KEY", config.GEMINI_API_KEY),
+                    temperature=0.2,
+                )
+                return _invoke_langgraph(provider, model_name, llm, db, user, message, history, trace, emit)
+            except Exception as exc:
+                last_err = exc
+                continue
+        raise last_err or RuntimeError("All Gemini candidate models failed")
     elif provider == "groq":
         from langchain_groq import ChatGroq
 
@@ -190,15 +199,31 @@ def _run_langgraph_llm(
             groq_api_key=os.environ.get("GROQ_API_KEY", config.GROQ_API_KEY),
             temperature=0.2,
         )
+        return _invoke_langgraph(provider, model_name, llm, db, user, message, history, trace, emit)
     else:
         raise ValueError(f"Unsupported provider: {provider}")
+
+
+def _invoke_langgraph(
+    provider: str,
+    model_name: str,
+    llm: Any,
+    db: Session,
+    user: User,
+    message: str,
+    history: list[dict[str, Any]],
+    trace: list[dict[str, Any]],
+    emit: Callable[[dict[str, Any]], None] | None,
+) -> tuple[str, dict[str, Any]]:
+    from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
+    from langgraph.graph import END, START, StateGraph
 
     tools = _build_langchain_tools(db, user, trace, emit)
     llm_with_tools = llm.bind_tools(tools)
     tool_map = {t.name: t for t in tools}
 
     class AgentState(TypedDict):
-        messages: Annotated[list[BaseMessage], operator.add]
+        messages: Annotated[list[Any], operator.add]
         steps: int
 
     def call_model(state: AgentState) -> dict[str, Any]:
@@ -412,9 +437,13 @@ def _extract_constraints(text: str) -> dict[str, Any]:
         stop = {
             "i", "want", "to", "eat", "would", "like", "a", "an", "the", "some", "any",
             "order", "add", "get", "me", "give", "please", "with", "and", "or", "for",
-            "something", "spicy", "mild", "light", "sweet", "under", "below", "in", "mins",
-            "minutes", "no", "without", "too", "also", "finish", "else", "other", "have",
-            "veg", "vegetarian", "jain", "nonveg", "from", "make", "it", "two", "one",
+            "something", "spicy", "mild", "light", "sweet", "savoury", "savory", "tasty",
+            "delicious", "crispy", "hot", "cold", "fresh", "healthy", "heavy", "quick",
+            "craving", "mood", "hungry", "looking", "suggest", "recommend", "options",
+            "option", "dish", "dishes", "food", "meal", "lunch", "dinner", "breakfast",
+            "snack", "snacks", "under", "below", "in", "mins", "minutes", "no", "without",
+            "too", "also", "finish", "else", "other", "have", "veg", "vegetarian", "jain",
+            "nonveg", "from", "make", "it", "two", "one", "am", "are", "is",
         }
         dyn = [t for t in re.findall(r"[a-z]{3,}", low) if t not in stop]
         if dyn:
@@ -742,9 +771,10 @@ def _run_deterministic_turn(
 
     # Broad craving / browsing without specific dish or full constraints -> suggest numbered options first
     has_order_verb = any(w in low for w in ("order", "add ", "get me", "would like", "i'd like", "mangwa", "make it", "book", "place"))
+    is_craving_browse = any(w in low for w in ("craving", "in the mood", "suggest", "recommend", "what do you have"))
     has_specific_dish = bool(c.get("query")) or bool(c.get("restaurant_id")) or bool(c.get("restaurant_name"))
     has_full_constraints = ("max_price" in c and "max_eta_minutes" in c)
-    if (not has_specific_dish and not has_full_constraints) or (not has_order_verb and not has_specific_dish) or want_different:
+    if (is_craving_browse and not has_specific_dish) or (not has_specific_dish and not has_full_constraints) or (not has_order_verb and not has_specific_dish) or want_different:
         if want_different:
             state["pending_replace_mode"] = True
         search_args: dict[str, Any] = {"city": profile.city, "limit": 10}
