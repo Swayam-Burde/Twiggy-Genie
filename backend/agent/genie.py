@@ -260,11 +260,12 @@ def _run_langgraph_llm(
 
 
 def _load_or_create_session(db: Session, user_id: str, session_id: str) -> ChatSession:
+    scoped_id = f"{user_id}:{session_id}"[:64]
     row = db.scalar(
-        select(ChatSession).where(ChatSession.id == session_id, ChatSession.user_id == user_id)
+        select(ChatSession).where(ChatSession.id == scoped_id, ChatSession.user_id == user_id)
     )
     if not row:
-        row = ChatSession(id=session_id, user_id=user_id, messages=[], state={})
+        row = ChatSession(id=scoped_id, user_id=user_id, messages=[], state={})
         db.add(row)
         db.flush()
     return row

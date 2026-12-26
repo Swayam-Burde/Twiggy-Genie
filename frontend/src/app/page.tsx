@@ -48,7 +48,7 @@ export default function HomePage() {
   const [sending, setSending] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [sessionId] = useState(() => "web-" + Math.random().toString(36).slice(2, 10));
+  const [sessionId, setSessionId] = useState(() => "web-" + Math.random().toString(36).slice(2, 10));
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const refreshCartAndOrders = useCallback(async (tok: string) => {
@@ -365,6 +365,7 @@ export default function HomePage() {
           localStorage.setItem("twiggy_token", newTok);
           setToken(newTok);
           setUser(newUser);
+          setSessionId("web-" + Math.random().toString(36).slice(2, 10));
           await refreshCartAndOrders(newTok);
         }}
       />
