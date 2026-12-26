@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.database import Base, SessionLocal, engine
+from backend.database import DATABASE_URL, Base, SessionLocal, engine
 from backend.routers.auth_router import router as auth_router
 from backend.routers.commerce_router import router as commerce_router
 from backend.routers.mcp_router import router as mcp_router
@@ -17,7 +17,8 @@ router = APIRouter()
 @router.get("/health")
 def health() -> dict[str, str]:
     """Health check endpoint for Hugging Face Space and uptime monitors."""
-    return {"status": "ok", "service": "twiggy-genie"}
+    db_kind = "sqlite" if DATABASE_URL.startswith("sqlite") else "postgres"
+    return {"status": "ok", "service": "twiggy-genie", "db": db_kind}
 
 
 router.include_router(auth_router)

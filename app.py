@@ -4,8 +4,9 @@ import spaces
 from fastapi.middleware.cors import CORSMiddleware
 from gradio import Server
 
-from backend.main import router
+from backend.main import init_app_data, router
 
+init_app_data()
 demo = Server(title="Twiggy Genie Backend")
 
 demo.add_middleware(
