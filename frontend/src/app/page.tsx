@@ -1,10 +1,381 @@
+"use client";
+
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Send, Settings, Sparkles, UserCheck, Wrench } from "lucide-react";
+import {
+  apiFetch,
+  CartData,
+  OrderData,
+  streamChat,
+  ToolTraceItem,
+  UserProfile,
+} from "@/lib/api";
+import { AuthModal } from "@/components/AuthModal";
+import { ProfileModal } from "@/components/ProfileModal";
+import { CartPanel } from "@/components/CartPanel";
+import { OrdersPanel } from "@/components/OrdersPanel";
+import { Badge, Button, Input } from "@/components/ui/primitives";
+
+interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  toolTrace?: ToolTraceItem[];
+  streaming?: boolean;
+}
+
+const QUICK_PROMPTS = [
+  "order something spicy under 300 that arrives in 30 minutes, no peanuts",
+  "get me a light jain lunch",
+  "make it two",
+  "yes",
+];
+
 export default function HomePage() {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "not configured";
+  const [token, setToken] = useState("");
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [cart, setCart] = useState<CartData | null>(null);
+  const [orders, setOrders] = useState<OrderData[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: "welcome",
+      role: "assistant",
+      content:
+        "Hi! I'm Genie, your Twiggy AI food assistant. Tell me what you're craving—I enforce your diet & allergen profile on every MCP tool call.",
+    },
+  ]);
+  const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [sessionId] = useState(() => "web-" + Math.random().toString(36).slice(2, 10));
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const refreshCartAndOrders = useCallback(async (tok: string) => {
+    if (!tok) return;
+    try {
+      const [c, o] = await Promise.all([
+        apiFetch<CartData>("/api/cart", tok),
+        apiFetch<{ orders: OrderData[] }>("/api/orders", tok),
+      ]);
+      setCart(c);
+      setOrders(o.orders || []);
+    } catch {
+      // ignore transient errors
+    }
+  }, []);
+
+  useEffect(() => {
+    async function boot() {
+      const saved = localStorage.getItem("twiggy_token") || "";
+      if (saved) {
+        try {
+          const me = await apiFetch<{ user: UserProfile }>("/api/me", saved);
+          setToken(saved);
+          setUser(me.user);
+          await refreshCartAndOrders(saved);
+          return;
+        } catch {
+          localStorage.removeItem("twiggy_token");
+        }
+      }
+      const demo = await apiFetch<{ token: string; user: UserProfile }>(
+        "/api/eval/token",
+        "",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            name: "Demo Foodie",
+            city: "Bengaluru",
+            diet: "veg",
+            allergens: ["peanut"],
+            budget: 500,
+          }),
+        }
+      );
+      localStorage.setItem("twiggy_token", demo.token);
+      setToken(demo.token);
+      setUser(demo.user);
+      await refreshCartAndOrders(demo.token);
+    }
+    boot();
+  }, [refreshCartAndOrders]);
+
+  // Poll active orders every 4s so placed_at lifecycle updates live
+  useEffect(() => {
+    const hasActive = orders.some(
+      (o) => !["DELIVERED", "CANCELLED"].includes(o.status)
+    );
+    if (!hasActive || !token) return;
+    const id = setInterval(() => {
+      refreshCartAndOrders(token);
+    }, 4000);
+    return () => clearInterval(id);
+  }, [orders, token, refreshCartAndOrders]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  async function handleSend(textToSend?: string) {
+    const msg = (textToSend ?? input).trim();
+    if (!msg || !token || sending) return;
+    if (!textToSend) setInput("");
+
+    const userMsg: ChatMessage = {
+      id: "u-" + Date.now(),
+      role: "user",
+      content: msg,
+    };
+    const botId = "a-" + Date.now();
+    const botMsg: ChatMessage = {
+      id: botId,
+      role: "assistant",
+      content: "",
+      toolTrace: [],
+      streaming: true,
+    };
+    setMessages((prev) => [...prev, userMsg, botMsg]);
+    setSending(true);
+
+    try {
+      let accText = "";
+      const liveTrace: ToolTraceItem[] = [];
+      await streamChat(token, msg, sessionId, (evt) => {
+        if (evt.type === "tool_result" && evt.tool) {
+          liveTrace.push({
+            tool: evt.tool,
+            args: evt.args || {},
+            ok: Boolean(evt.ok),
+            duration_ms: evt.duration_ms || 0,
+            result: evt.result,
+            error: typeof evt.error === "object" ? evt.error : undefined,
+          });
+          setMessages((prev) =>
+            prev.map((m) => (m.id === botId ? { ...m, toolTrace: [...liveTrace] } : m))
+          );
+        } else if (evt.type === "token" && evt.text) {
+          accText += evt.text;
+          setMessages((prev) =>
+            prev.map((m) => (m.id === botId ? { ...m, content: accText } : m))
+          );
+        } else if (evt.type === "done") {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botId
+                ? {
+                    ...m,
+                    content: evt.reply || accText,
+                    toolTrace: evt.tool_trace || liveTrace,
+                    streaming: false,
+                  }
+                : m
+            )
+          );
+          if (evt.cart) setCart(evt.cart);
+        } else if (evt.type === "error") {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botId
+                ? { ...m, content: `Error: ${evt.error}`, streaming: false }
+                : m
+            )
+          );
+        }
+      });
+      await refreshCartAndOrders(token);
+    } catch (err) {
+      const msgErr = err instanceof Error ? err.message : "Failed to reach Genie";
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === botId ? { ...m, content: `Error: ${msgErr}`, streaming: false } : m
+        )
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
   return (
-    <main>
-      <h1>Twiggy Genie</h1>
-      <p>Stage 0 deployment test is live.</p>
-      <p>Backend API URL: {apiUrl}</p>
-    </main>
+    <div className="flex min-h-screen flex-col bg-[#090b10] text-slate-100">
+      {/* Topbar */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/90 px-5 py-3">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/20 text-brand">
+            <Sparkles className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-base font-bold leading-tight">Twiggy Genie</h1>
+            <p className="text-xs text-slate-400">MCP-Powered Safe Food Ordering</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={() => setProfileOpen(true)}>
+            <Settings className="h-3.5 w-3.5" /> Profile
+          </Button>
+          <Button size="sm" onClick={() => setAuthOpen(true)}>
+            <UserCheck className="h-3.5 w-3.5" /> {user?.is_eval ? "Sign In / Up" : "Account"}
+          </Button>
+        </div>
+      </header>
+
+      {/* Main Grid */}
+      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
+        {/* Chat Column */}
+        <section className="flex h-[calc(100vh-110px)] flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 lg:col-span-8">
+          {/* Profile Banner */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/60 px-4 py-2.5 text-xs text-slate-300">
+            {user ? (
+              <>
+                <span>
+                  👤 <b>{user.name}</b> • 📍 {user.city} ({user.address})
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Badge className="bg-emerald-500/20 text-emerald-300">
+                    {user.diet.toUpperCase()}
+                  </Badge>
+                  <Badge className="bg-amber-500/20 text-amber-300">
+                    Allergens: {user.allergens.length ? user.allergens.join(", ") : "None"}
+                  </Badge>
+                  <Badge className="bg-slate-800 text-slate-300">
+                    Budget ₹{user.default_budget}
+                  </Badge>
+                </div>
+              </>
+            ) : (
+              <span>Connecting to Twiggy Genie...</span>
+            )}
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 space-y-4 overflow-y-auto p-4">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                className={`flex flex-col ${m.role === "user" ? "items-end" : "items-start"}`}
+              >
+                <div
+                  className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                    m.role === "user"
+                      ? "rounded-br-sm bg-brand text-white"
+                      : "rounded-bl-sm border border-slate-800 bg-slate-950/80 text-slate-100"
+                  }`}
+                >
+                  {m.content || (m.streaming ? "Thinking..." : "")}
+
+                  {m.toolTrace && m.toolTrace.length > 0 && (
+                    <details className="mt-3 border-t border-slate-800 pt-2 text-xs">
+                      <summary className="flex cursor-pointer items-center gap-1.5 text-slate-400 hover:text-slate-200">
+                        <Wrench className="h-3.5 w-3.5" />
+                        <span>{m.toolTrace.length} MCP tool call(s)</span>
+                      </summary>
+                      <div className="mt-2 space-y-1.5">
+                        {m.toolTrace.map((t, idx) => (
+                          <div
+                            key={idx}
+                            className={`rounded-md border-l-2 bg-slate-900 p-2 font-mono text-[11px] ${
+                              t.ok ? "border-emerald-500" : "border-red-500"
+                            }`}
+                          >
+                            <div className="flex justify-between">
+                              <span className="font-semibold text-slate-200">{t.tool}</span>
+                              <span className={t.ok ? "text-emerald-400" : "text-red-400"}>
+                                {t.ok ? "OK" : "BLOCKED"} • {t.duration_ms}ms
+                              </span>
+                            </div>
+                            <div className="mt-1 truncate text-slate-400">
+                              args: {JSON.stringify(t.args)}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </div>
+              </div>
+            ))}
+            <div ref={chatEndRef} />
+          </div>
+
+          {/* Quick Chips */}
+          <div className="flex gap-2 overflow-x-auto border-t border-slate-800 px-4 py-2">
+            {QUICK_PROMPTS.map((q) => (
+              <button
+                key={q}
+                onClick={() => handleSend(q)}
+                className="whitespace-nowrap rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-300 hover:border-brand hover:text-white"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+
+          {/* Input */}
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              handleSend();
+            }}
+            className="flex gap-2 border-t border-slate-800 bg-slate-950/70 p-3"
+          >
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Ask Genie (e.g. 'spicy paneer under 300 in 30 mins')..."
+              disabled={sending}
+            />
+            <Button type="submit" disabled={sending || !input.trim()}>
+              <Send className="h-4 w-4" /> Send
+            </Button>
+          </form>
+        </section>
+
+        {/* Sidebar: Live Cart + Order Tracker */}
+        <aside className="space-y-4 lg:col-span-4">
+          <CartPanel
+            cart={cart}
+            onClear={async () => {
+              const c = await apiFetch<CartData>("/api/cart/clear", token, { method: "POST" });
+              setCart(c);
+            }}
+            onUpdateQty={async (dishId, qty) => {
+              const c = await apiFetch<CartData>(`/api/cart/items/${dishId}`, token, {
+                method: "PUT",
+                body: JSON.stringify({ quantity: qty }),
+              });
+              setCart(c);
+            }}
+            onConfirmOrder={() => handleSend("yes")}
+          />
+          <OrdersPanel
+            orders={orders}
+            onRefresh={() => refreshCartAndOrders(token)}
+            onCancel={async (oid) => {
+              await apiFetch(`/api/orders/${oid}/cancel`, token, { method: "POST" });
+              await refreshCartAndOrders(token);
+            }}
+          />
+        </aside>
+      </main>
+
+      <AuthModal
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={async (newTok, newUser) => {
+          localStorage.setItem("twiggy_token", newTok);
+          setToken(newTok);
+          setUser(newUser);
+          await refreshCartAndOrders(newTok);
+        }}
+      />
+
+      <ProfileModal
+        open={profileOpen}
+        token={token}
+        user={user}
+        onClose={() => setProfileOpen(false)}
+        onUpdated={(u) => setUser(u)}
+      />
+    </div>
   );
 }
