@@ -1,7 +1,14 @@
-"""Stage 0 FastAPI application and router for Twiggy Genie."""
+"""FastAPI application and router wiring for Twiggy Genie."""
+
+from __future__ import annotations
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from backend.database import Base, SessionLocal, engine
+from backend.routers.auth_router import router as auth_router
+from backend.routers.commerce_router import router as commerce_router
+from backend.seed import seed_database
 
 router = APIRouter()
 
@@ -12,9 +19,20 @@ def health() -> dict[str, str]:
     return {"status": "ok", "service": "twiggy-genie"}
 
 
+router.include_router(auth_router)
+router.include_router(commerce_router)
+
+
+def init_app_data() -> None:
+    """Ensure tables and seed data exist on startup."""
+    Base.metadata.create_all(bind=engine)
+    with SessionLocal() as db:
+        seed_database(db)
+
+
 app = FastAPI(
     title="Twiggy Genie API",
-    version="0.1.0",
+    version="0.2.0",
     description="Twiggy Commerce API, MCP Server, and Genie Agent",
 )
 
