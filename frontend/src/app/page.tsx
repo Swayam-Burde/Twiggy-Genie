@@ -14,6 +14,7 @@ import { AuthModal } from "@/components/AuthModal";
 import { ProfileModal } from "@/components/ProfileModal";
 import { CartPanel } from "@/components/CartPanel";
 import { OrdersPanel } from "@/components/OrdersPanel";
+import { LandingPreview } from "@/components/LandingPreview";
 import { Badge, Button, Input } from "@/components/ui/primitives";
 
 interface ChatMessage {
@@ -53,6 +54,7 @@ function FormattedText({ text }: { text: string }) {
 export default function HomePage() {
   const [token, setToken] = useState("");
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [booting, setBooting] = useState(true);
   const [cart, setCart] = useState<CartData | null>(null);
   const [orders, setOrders] = useState<OrderData[]>([]);
   const [messages, setMessages] = useState<ChatMessage[]>([
@@ -96,29 +98,13 @@ export default function HomePage() {
           setToken(saved);
           setUser(me.user);
           await refreshCartAndOrders(saved);
+          setBooting(false);
           return;
         } catch {
           localStorage.removeItem("twiggy_token");
         }
       }
-      const demo = await apiFetch<{ token: string; user: UserProfile }>(
-        "/api/eval/token",
-        "",
-        {
-          method: "POST",
-          body: JSON.stringify({
-            name: "Demo Foodie",
-            city: "Bengaluru",
-            diet: "veg",
-            allergens: ["peanut"],
-            budget: 500,
-          }),
-        }
-      );
-      localStorage.setItem("twiggy_token", demo.token);
-      setToken(demo.token);
-      setUser(demo.user);
-      await refreshCartAndOrders(demo.token);
+      setBooting(false);
     }
     boot();
   }, [refreshCartAndOrders]);
@@ -228,6 +214,33 @@ export default function HomePage() {
     }
   }
 
+  if (booting) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-sm text-[#C2A4F4]">
+        Loading Twiggy Genie...
+      </div>
+    );
+  }
+
+  if (!token || !user) {
+    return (
+      <>
+        <LandingPreview onGetStarted={() => setAuthOpen(true)} />
+        <AuthModal
+          open={authOpen}
+          onClose={() => setAuthOpen(false)}
+          onAuthenticated={async (newTok, newUser) => {
+            localStorage.setItem("twiggy_token", newTok);
+            setToken(newTok);
+            setUser(newUser);
+            setSessionId("web-" + Math.random().toString(36).slice(2, 10));
+            await refreshCartAndOrders(newTok);
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col text-[#F0E8FF]">
       {/* Topbar */}
@@ -272,6 +285,19 @@ export default function HomePage() {
           </Button>
           <Button size="sm" onClick={() => setAuthOpen(true)}>
             <UserCheck className="h-3.5 w-3.5" /> {user?.is_eval ? "Sign In / Up" : "Account"}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              localStorage.removeItem("twiggy_token");
+              setToken("");
+              setUser(null);
+              setCart(null);
+              setOrders([]);
+            }}
+          >
+            Sign Out
           </Button>
         </div>
       </header>
