@@ -83,7 +83,7 @@ def evaluate_intent_outcome(intent: dict[str, Any], res: dict[str, Any], profile
     return len(violations) == 0, violations
 
 
-def run_local_evals(intents: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def run_local_evals(intents: list[dict[str, Any]], delay_seconds: float = 0.0) -> list[dict[str, Any]]:
     """Run intents end-to-end against FastAPI TestClient + isolated SQLite DB."""
     db_file = OUT_DIR / "eval_temp.db"
     if db_file.exists():
@@ -131,6 +131,8 @@ def run_local_evals(intents: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
             passed, violations = evaluate_intent_outcome(item, res, prof)
             meta = res.get("meta") or {}
+            if delay_seconds > 0:
+                time.sleep(delay_seconds)
             rows.append(
                 {
                     "id": item["id"],
@@ -144,6 +146,7 @@ def run_local_evals(intents: list[dict[str, Any]]) -> list[dict[str, Any]]:
                     "tokens": int(meta.get("tokens", 0)),
                     "cost_usd": float(meta.get("cost_usd", 0.0)),
                     "provider": meta.get("provider", "deterministic"),
+                    "fallback_reason": meta.get("fallback_reason", ""),
                 }
             )
     finally:
@@ -207,12 +210,16 @@ def summarize_and_save(rows: list[dict[str, Any]]) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Twiggy Genie end-to-end evals")
     parser.add_argument("--limit", type=int, default=40, help="Number of intents to run (min 25 recommended)")
+    parser.add_argument("--delay", type=float, default=1.5, help="Delay in seconds between intents to respect free-tier RPM")
     args = parser.parse_args()
 
     intents = json.loads(INTENTS_PATH.read_text(encoding="utf-8"))[: args.limit]
-    rows = run_local_evals(intents)
+    rows = run_local_evals(intents, delay_seconds=args.delay if args.limit > 1 else 0.0)
     summary = summarize_and_save(rows)
     print(json.dumps(summary, indent=2))
+    reasons = [r["fallback_reason"] for r in rows if r.get("fallback_reason")]
+    if reasons:
+        print("\nSample fallback_reason:", reasons[0])
     failed = [r for r in rows if not r["passed"]]
     if failed:
         print("\nFailed intents:")

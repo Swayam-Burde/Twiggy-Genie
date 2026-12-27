@@ -1,13 +1,13 @@
 {
-  "total_intents": 40,
-  "passed": 40,
+  "total_intents": 1,
+  "passed": 1,
   "success_rate_pct": 100.0,
   "constraint_violations": 0,
-  "avg_tool_calls": 3.62,
-  "avg_latency_ms": 555.7,
-  "p95_latency_ms": 526.5,
-  "total_cost_usd": 0.0,
+  "avg_tool_calls": 1.0,
+  "avg_latency_ms": 5065.7,
+  "p95_latency_ms": 5065.7,
+  "total_cost_usd": 0.001055,
   "providers": [
-    "deterministic"
+    "gemini"
   ]
 }
