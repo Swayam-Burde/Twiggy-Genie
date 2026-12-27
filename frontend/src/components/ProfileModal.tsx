@@ -71,19 +71,19 @@ export function ProfileModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <Card className="w-full max-w-md space-y-4 bg-slate-900">
-        <h3 className="text-lg font-bold">Dietary &amp; Delivery Profile</h3>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-sm">
+      <Card className="w-full max-w-md space-y-4 bg-white/90">
+        <h3 className="text-lg font-bold text-slate-900">Dietary &amp; Delivery Profile</h3>
         <form onSubmit={handleSave} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs text-slate-300">Name</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Name</label>
             <Input value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="mb-1 block text-xs text-slate-300">City</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">City</label>
               <select
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-orange-200/80 bg-white/85 px-3 py-2 text-sm text-slate-900"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
               >
@@ -93,9 +93,9 @@ export function ProfileModal({
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs text-slate-300">Diet</label>
+              <label className="mb-1 block text-xs font-medium text-slate-700">Diet</label>
               <select
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-orange-200/80 bg-white/85 px-3 py-2 text-sm text-slate-900"
                 value={diet}
                 onChange={(e) => setDiet(e.target.value as UserProfile["diet"])}
               >
@@ -108,11 +108,11 @@ export function ProfileModal({
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-300">Delivery Address</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Delivery Address</label>
             <Input value={address} onChange={(e) => setAddress(e.target.value)} required />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-300">Default Budget (₹)</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Default Budget (₹)</label>
             <Input
               type="number"
               min={50}
@@ -122,12 +122,12 @@ export function ProfileModal({
             />
           </div>
           <div>
-            <span className="mb-1 block text-xs text-slate-300">
+            <span className="mb-1 block text-xs font-medium text-slate-700">
               Allergens (enforced in code)
             </span>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-2 gap-2 text-xs text-slate-700">
               {ALLERGENS.map((a) => (
-                <label key={a} className="flex items-center gap-2 rounded-md border border-slate-800 px-2.5 py-1.5">
+                <label key={a} className="flex items-center gap-2 rounded-xl border border-orange-100 bg-white/70 px-2.5 py-1.5">
                   <input
                     type="checkbox"
                     checked={allergens.includes(a)}

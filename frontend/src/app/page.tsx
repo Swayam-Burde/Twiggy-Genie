@@ -39,7 +39,7 @@ function FormattedText({ text }: { text: string }) {
     <>
       {parts.map((part, i) =>
         part.startsWith("**") && part.endsWith("**") ? (
-          <strong key={i} className="font-semibold text-white">
+          <strong key={i} className="font-semibold text-slate-950">
             {part.slice(2, -2)}
           </strong>
         ) : (
@@ -229,16 +229,16 @@ export default function HomePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#090b10] text-slate-100">
+    <div className="flex min-h-screen flex-col text-slate-900">
       {/* Topbar */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-900/90 px-5 py-3">
+      <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-orange-100/90 bg-white/70 px-5 py-3 backdrop-blur-xl">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand/20 text-brand">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#fc8019] to-[#ff9c47] text-white shadow-md shadow-orange-500/25">
             <Sparkles className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-base font-bold leading-tight">Twiggy Genie</h1>
-            <p className="text-xs text-slate-400">MCP-Powered Safe Food Ordering</p>
+            <h1 className="text-base font-bold leading-tight text-slate-900">Twiggy Genie</h1>
+            <p className="text-xs text-slate-500">MCP-Powered Safe Food Ordering</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -279,22 +279,22 @@ export default function HomePage() {
       {/* Main Grid */}
       <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12">
         {/* Chat Column */}
-        <section className="flex h-[calc(100vh-110px)] flex-col overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 lg:col-span-8">
+        <section className="flex h-[calc(100vh-110px)] flex-col overflow-hidden rounded-2xl border border-white/80 bg-white/65 shadow-[0_8px_32px_rgba(252,128,25,0.08)] backdrop-blur-xl lg:col-span-8">
           {/* Profile Banner */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/60 px-4 py-2.5 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-orange-100/90 bg-white/60 px-4 py-2.5 text-xs text-slate-600 backdrop-blur-md">
             {user ? (
               <>
                 <span>
-                  👤 <b>{user.name}</b> • 📍 {user.city} ({user.address})
+                  👤 <b className="text-slate-900">{user.name}</b> • 📍 {user.city} ({user.address})
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge className="bg-emerald-500/20 text-emerald-300">
+                  <Badge className="bg-emerald-100 text-emerald-700">
                     {user.diet.toUpperCase()}
                   </Badge>
-                  <Badge className="bg-amber-500/20 text-amber-300">
+                  <Badge className="bg-amber-100 text-amber-800">
                     Allergens: {user.allergens.length ? user.allergens.join(", ") : "None"}
                   </Badge>
-                  <Badge className="bg-slate-800 text-slate-300">
+                  <Badge className="bg-orange-100 text-orange-700">
                     Budget ₹{user.default_budget}
                   </Badge>
                 </div>
@@ -314,14 +314,14 @@ export default function HomePage() {
                 <div
                   className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                     m.role === "user"
-                      ? "rounded-br-sm bg-brand text-white"
-                      : "rounded-bl-sm border border-slate-800 bg-slate-950/80 text-slate-100"
+                      ? "rounded-br-sm bg-gradient-to-br from-[#fc8019] to-[#ff9538] text-white shadow-md shadow-orange-500/20"
+                      : "rounded-bl-sm border border-orange-100/90 bg-white/85 text-slate-800 shadow-sm backdrop-blur-md"
                   }`}
                 >
                   {m.content ? (
                     <FormattedText text={m.content} />
                   ) : m.streaming ? (
-                    <span className="text-slate-400">
+                    <span className="text-slate-500">
                       {activeTool ? `Running ${activeTool}...` : "Thinking..."}
                     </span>
                   ) : (
@@ -329,26 +329,26 @@ export default function HomePage() {
                   )}
 
                   {m.toolTrace && m.toolTrace.length > 0 && (
-                    <details className="mt-3 border-t border-slate-800 pt-2 text-xs">
-                      <summary className="flex cursor-pointer items-center gap-1.5 text-slate-400 hover:text-slate-200">
-                        <Wrench className="h-3.5 w-3.5" />
+                    <details className="mt-3 border-t border-orange-100 pt-2 text-xs">
+                      <summary className="flex cursor-pointer items-center gap-1.5 text-slate-500 hover:text-slate-800">
+                        <Wrench className="h-3.5 w-3.5 text-brand" />
                         <span>{m.toolTrace.length} MCP tool call(s)</span>
                       </summary>
                       <div className="mt-2 space-y-1.5">
                         {m.toolTrace.map((t, idx) => (
                           <div
                             key={idx}
-                            className={`rounded-md border-l-2 bg-slate-900 p-2 font-mono text-[11px] ${
+                            className={`rounded-xl border-l-2 bg-orange-50/70 p-2 font-mono text-[11px] ${
                               t.ok ? "border-emerald-500" : "border-red-500"
                             }`}
                           >
                             <div className="flex justify-between">
-                              <span className="font-semibold text-slate-200">{t.tool}</span>
-                              <span className={t.ok ? "text-emerald-400" : "text-red-400"}>
+                              <span className="font-semibold text-slate-800">{t.tool}</span>
+                              <span className={t.ok ? "text-emerald-600" : "text-red-600"}>
                                 {t.ok ? "OK" : "BLOCKED"} • {t.duration_ms}ms
                               </span>
                             </div>
-                            <div className="mt-1 truncate text-slate-400">
+                            <div className="mt-1 truncate text-slate-500">
                               args: {JSON.stringify(t.args)}
                             </div>
                           </div>
@@ -363,12 +363,12 @@ export default function HomePage() {
           </div>
 
           {/* Quick Chips */}
-          <div className="flex gap-2 overflow-x-auto border-t border-slate-800 px-4 py-2">
+          <div className="flex gap-2 overflow-x-auto border-t border-orange-100/90 bg-white/50 px-4 py-2">
             {QUICK_PROMPTS.map((q) => (
               <button
                 key={q}
                 onClick={() => handleSend(q)}
-                className="whitespace-nowrap rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs text-slate-300 hover:border-brand hover:text-white"
+                className="whitespace-nowrap rounded-full border border-orange-200/80 bg-white/85 px-3 py-1 text-xs text-slate-700 shadow-sm transition hover:border-brand hover:text-brand"
               >
                 {q}
               </button>
@@ -381,7 +381,7 @@ export default function HomePage() {
               e.preventDefault();
               handleSend();
             }}
-            className="flex gap-2 border-t border-slate-800 bg-slate-950/70 p-3"
+            className="flex gap-2 border-t border-orange-100/90 bg-white/75 p-3 backdrop-blur-md"
           >
             <Button
               type="button"

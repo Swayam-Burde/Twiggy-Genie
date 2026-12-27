@@ -11,10 +11,14 @@ export function Button({
   size?: "sm" | "md";
 }) {
   const variants = {
-    primary: "bg-brand text-white hover:bg-brand-dark",
-    secondary: "bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700",
-    ghost: "bg-transparent text-slate-300 hover:bg-slate-800/70 hover:text-white",
-    danger: "bg-red-600/20 text-red-400 border border-red-500/30 hover:bg-red-600/30",
+    primary:
+      "bg-gradient-to-r from-[#fc8019] to-[#ff9538] text-white shadow-sm shadow-orange-500/25 hover:from-[#e8700d] hover:to-[#fc8019]",
+    secondary:
+      "bg-white/80 backdrop-blur-md text-slate-800 border border-orange-200/80 hover:bg-white hover:border-orange-300 shadow-sm",
+    ghost:
+      "bg-transparent text-slate-600 hover:bg-orange-50/80 hover:text-slate-900",
+    danger:
+      "bg-red-50 text-red-600 border border-red-200 hover:bg-red-100",
   };
   const sizes = {
     sm: "px-2.5 py-1.5 text-xs",
@@ -23,7 +27,7 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition disabled:opacity-50",
+        "inline-flex items-center justify-center gap-1.5 rounded-xl font-medium transition disabled:opacity-50",
         variants[variant],
         sizes[size],
         className
@@ -40,7 +44,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-xl border border-slate-800 bg-slate-900/90 p-4 shadow-sm",
+        "rounded-2xl border border-white/80 bg-white/75 p-4 shadow-[0_8px_30px_rgba(252,128,25,0.08)] backdrop-blur-xl",
         className
       )}
       {...props}
@@ -70,7 +74,7 @@ export function Input({
   return (
     <input
       className={cn(
-        "w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-brand focus:outline-none",
+        "w-full rounded-xl border border-orange-200/80 bg-white/85 px-3.5 py-2 text-sm text-slate-900 placeholder-slate-400 backdrop-blur-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-orange-500/20",
         className
       )}
       {...props}

@@ -77,11 +77,11 @@ export function AuthModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <Card className="w-full max-w-md space-y-4 bg-slate-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-sm">
+      <Card className="w-full max-w-md space-y-4 bg-white/90">
         <div>
-          <h3 className="text-lg font-bold">Welcome to Twiggy Genie</h3>
-          <p className="text-xs text-slate-400">
+          <h3 className="text-lg font-bold text-slate-900">Welcome to Twiggy Genie</h3>
+          <p className="text-xs text-slate-500">
             Sign in, create an account, or launch an instant demo profile.
           </p>
         </div>
@@ -105,7 +105,7 @@ export function AuthModal({
 
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
-            <label className="mb-1 block text-xs text-slate-300">Email</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Email</label>
             <Input
               type="email"
               required
@@ -115,7 +115,7 @@ export function AuthModal({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs text-slate-300">Password</label>
+            <label className="mb-1 block text-xs font-medium text-slate-700">Password</label>
             <Input
               type="password"
               required
@@ -129,7 +129,7 @@ export function AuthModal({
           {isSignup && (
             <>
               <div>
-                <label className="mb-1 block text-xs text-slate-300">Name</label>
+                <label className="mb-1 block text-xs font-medium text-slate-700">Name</label>
                 <Input
                   value={name}
                   onChange={(e) => setName(e.target.value)}
@@ -138,9 +138,9 @@ export function AuthModal({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="mb-1 block text-xs text-slate-300">City</label>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">City</label>
                   <select
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-orange-200/80 bg-white/85 px-3 py-2 text-sm text-slate-900"
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                   >
@@ -150,9 +150,9 @@ export function AuthModal({
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs text-slate-300">Diet</label>
+                  <label className="mb-1 block text-xs font-medium text-slate-700">Diet</label>
                   <select
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-orange-200/80 bg-white/85 px-3 py-2 text-sm text-slate-900"
                     value={diet}
                     onChange={(e) => setDiet(e.target.value as (typeof DIETS)[number])}
                   >
@@ -167,7 +167,7 @@ export function AuthModal({
             </>
           )}
 
-          {error && <p className="text-xs text-red-400">{error}</p>}
+          {error && <p className="text-xs text-red-600">{error}</p>}
 
           <div className="flex flex-wrap gap-2 pt-2">
             <Button type="submit" disabled={loading}>
