@@ -104,15 +104,21 @@ def test_agent_additive_cart_and_light_jain_lunch_not_dessert(db_and_client):
     )
     user = auth_service.resolve_user_by_token(db, token)
 
-    # 1. Light jain lunch should not pick a dessert
+    # 1. Light jain lunch suggests non-dessert options first, then picking "1" adds it
     r1 = run_genie_turn(db, user, "get me a light jain lunch", session_id="s_jain", use_llm=False)
-    assert r1["cart"]["item_count"] == 1
-    first_name = r1["cart"]["items"][0]["name"].lower()
+    assert r1["cart"]["item_count"] == 0
+    assert not any(w in r1["reply"].lower() for w in ("gulab", "rasmalai", "kulfi", "ice cream", "brownie"))
+
+    r1b = run_genie_turn(db, user, "1", session_id="s_jain", use_llm=False)
+    assert r1b["cart"]["item_count"] == 1
+    first_name = r1b["cart"]["items"][0]["name"].lower()
     assert not any(w in first_name for w in ("gulab", "rasmalai", "kulfi", "ice cream", "brownie"))
 
-    # 2. Asking for something sweet too should append to cart rather than replacing
-    r2 = run_genie_turn(db, user, "add something sweet too", session_id="s_jain", use_llm=False)
-    assert r2["cart"]["item_count"] >= 2
+    # 2. Asking to add a sweet too should either append it or explain it's not on the menu without wiping cart
+    r2 = run_genie_turn(db, user, "add gulab jamun too", session_id="s_jain", use_llm=False)
+    assert r2["cart"]["item_count"] >= 2 or (
+        r2["cart"]["item_count"] == 1 and "doesn't have" in r2["reply"].lower()
+    )
 
 
 def test_agent_multi_item_and_broad_craving_suggestions(db_and_client):
@@ -122,10 +128,14 @@ def test_agent_multi_item_and_broad_craving_suggestions(db_and_client):
     )
     user = auth_service.resolve_user_by_token(db, token)
 
-    # 1. Broad craving ("i want to eat spicy") should suggest options, not auto-add
+    # 1. Broad craving ("i want to eat spicy" / "I am craving for something savoury") should suggest options, not auto-add
     r1 = run_genie_turn(db, user, "i want to eat spicy", session_id="s_multi", use_llm=False)
     assert r1["cart"]["item_count"] == 0
     assert "safe options" in r1["reply"].lower()
+
+    r1b = run_genie_turn(db, user, "I am craving for something savoury", session_id="s_multi2", use_llm=False)
+    assert r1b["cart"]["item_count"] == 0
+    assert "safe options" in r1b["reply"].lower()
 
     # 2. Multi-item order should add multiple distinct dishes with requested quantities
     r2 = run_genie_turn(

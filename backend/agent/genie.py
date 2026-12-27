@@ -93,7 +93,7 @@ def _build_system_prompt(user: User) -> str:
         "4. If the user expresses a broad craving without a specific dish (e.g. 'I want to eat spicy', 'craving something sweet'), suggest 3-4 matching safe dishes with price & ETA and ask which one to add instead of auto-adding.\n"
         "5. If the user specifies multiple items with quantities (e.g. '1 butter chicken 3 garlic naan 1 dal fry'), add EVERY matched item with its exact quantity.\n"
         "6. Support multi-turn edits ('make it two', 'swap the paneer for something less spicy', 'something else' -> pick a DIFFERENT dish, never repeat the same one).\n"
-        "7. If the cart already has items and the user asks to add something else ('add a sweet too', 'also get...', 'with it'), call view_cart first and add from the SAME restaurant_id (replace_cart_if_different_restaurant=false) instead of replacing their cart.\n"
+        "7. If the cart already has items and the user asks to add something else ('add a sweet too', 'also get...', 'with it'), call view_cart first and try to add from the SAME restaurant_id (replace_cart_if_different_restaurant=false). If that restaurant doesn't have it (e.g. no cold drinks), search other open restaurants in the city and explain that Twiggy carts hold one restaurant at a time, offering to switch or browse other restaurants.\n"
         "8. When the user asks for a meal/lunch/dinner/breakfast (e.g. 'light jain lunch'), NEVER pick a dessert/sweet (like Gulab Jamun, Rasmalai, Kulfi, Cake); pick a savory dish or light meal.\n"
         "9. Always call preview_order, show the cart summary + total + ETA, and wait for explicit 'yes' before calling place_order.\n"
         "10. If total_amount > ₹2,000, ask for a second explicit confirmation before calling place_order with confirm_high_value=true.\n"
@@ -278,8 +278,19 @@ def _invoke_langgraph(
     reply_text = ""
     for m in reversed(final_msgs):
         if isinstance(m, AIMessage) and m.content:
-            reply_text = m.content if isinstance(m.content, str) else str(m.content)
-            break
+            if isinstance(m.content, str):
+                reply_text = m.content
+            elif isinstance(m.content, list):
+                parts = [
+                    b.get("text", "")
+                    for b in m.content
+                    if isinstance(b, dict) and b.get("type") == "text" and b.get("text")
+                ]
+                reply_text = "\n".join(parts) if parts else str(m.content)
+            else:
+                reply_text = str(m.content)
+            if reply_text.strip():
+                break
 
     return reply_text or "How can I help with your order?", {
         "provider": provider,
@@ -813,20 +824,27 @@ def _run_deterministic_turn(
         dishes = menu.get("dishes") or []
         if is_sweet_request:
             sweet_dishes = [d for d in dishes if any(sw in d["name"].lower() for sw in dessert_words)]
-            if sweet_dishes:
-                dishes = sweet_dishes
+            dishes = sweet_dishes
         elif c.get("query"):
             q_toks = [t for t in c["query"].lower().split() if len(t) > 1]
-            scored = sorted(
-                dishes,
-                key=lambda d: (
-                    sum(1 for t in q_toks if t in d["name"].lower()),
-                    d["rating"],
-                ),
-                reverse=True,
+            scored = [
+                d for d in sorted(
+                    dishes,
+                    key=lambda d: (
+                        sum(1 for t in q_toks if t in d["name"].lower()),
+                        d["rating"],
+                    ),
+                    reverse=True,
+                )
+                if sum(1 for t in q_toks if t in d["name"].lower()) > 0
+            ]
+            dishes = scored
+        if not dishes:
+            return (
+                f"**{current_cart['restaurant_name']}** doesn't have that on its menu (and Twiggy carts hold one restaurant at a time). "
+                "Would you like me to browse other restaurants that serve it?",
+                state,
             )
-            if scored and sum(1 for t in q_toks if t in scored[0]["name"].lower()) > 0:
-                dishes = scored
         if dishes:
             chosen_dish = dishes[0]
             ok_a, add_res = _run_tool_traced(
