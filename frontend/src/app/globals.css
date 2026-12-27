@@ -2,6 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(194, 164, 244, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgba(194, 164, 244, 0.3);
+  border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(139, 74, 227, 0.65);
+}
+
 body {
   background:
     radial-gradient(circle at 18% 72%, rgba(194, 164, 244, 0.55), transparent 46%),
@@ -12,4 +35,49 @@ body {
   color: #F0E8FF;
   font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
   min-height: 100vh;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+html[data-theme="light"] body {
+  background:
+    radial-gradient(circle at 18% 72%, rgba(194, 164, 244, 0.45), transparent 48%),
+    radial-gradient(circle at 80% 20%, rgba(139, 74, 227, 0.22), transparent 46%),
+    linear-gradient(155deg, #FAF7FF 0%, #F0E8FF 52%, #E5D6FF 100%);
+  color: #190B2E;
+}
+
+html[data-theme="light"] .text-\[\#F0E8FF\] {
+  color: #190B2E !important;
+}
+
+html[data-theme="light"] .text-\[\#C2A4F4\],
+html[data-theme="light"] .text-\[\#C2A4F4\]\/80,
+html[data-theme="light"] .text-\[\#C2A4F4\]\/90 {
+  color: #4A1D78 !important;
+}
+
+html[data-theme="light"] .bg-\[\#190B2E\]\/55,
+html[data-theme="light"] .bg-\[\#190B2E\]\/70,
+html[data-theme="light"] .bg-\[\#190B2E\]\/85,
+html[data-theme="light"] .bg-\[\#190B2E\]\/90 {
+  background-color: rgba(255, 255, 255, 0.72) !important;
+}
+
+html[data-theme="light"] .bg-white\/\[0\.08\],
+html[data-theme="light"] .bg-white\/\[0\.07\],
+html[data-theme="light"] .bg-white\/\[0\.06\],
+html[data-theme="light"] .bg-white\/\[0\.04\],
+html[data-theme="light"] .bg-white\/\[0\.03\] {
+  background-color: rgba(255, 255, 255, 0.65) !important;
+}
+
+html[data-theme="light"] .border-\[\#C2A4F4\]\/25,
+html[data-theme="light"] .border-\[\#C2A4F4\]\/30,
+html[data-theme="light"] .border-\[\#C2A4F4\]\/20 {
+  border-color: rgba(139, 74, 227, 0.25) !important;
+}
+
+html[data-theme="light"] .bg-\[\#F0E8FF\] {
+  background-color: #4A1D78 !important;
+  color: #F0E8FF !important;
 }
