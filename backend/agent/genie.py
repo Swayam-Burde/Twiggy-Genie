@@ -179,7 +179,13 @@ def _run_langgraph_llm(
 
         configured = os.environ.get("GEMINI_MODEL", config.GEMINI_MODEL)
         candidates = []
-        for m in (configured, "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"):
+        for m in (
+            configured,
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
+        ):
             if m and m not in candidates:
                 candidates.append(m)
         last_err: Exception | None = None
