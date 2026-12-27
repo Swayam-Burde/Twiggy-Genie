@@ -20,8 +20,8 @@ export function CartPanel({
     <Card className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <ShoppingCart className="h-4 w-4 text-brand" />
-          <h2 className="text-sm font-semibold text-slate-900">Live Cart</h2>
+          <ShoppingCart className="h-4 w-4 text-[#C2A4F4]" />
+          <h2 className="text-sm font-semibold text-[#F0E8FF]">Live Cart</h2>
         </div>
         {cart && cart.items.length > 0 && (
           <Button variant="ghost" size="sm" onClick={onClear}>
@@ -31,60 +31,60 @@ export function CartPanel({
       </div>
 
       {!cart || cart.items.length === 0 ? (
-        <p className="text-xs text-slate-500">Your cart is empty.</p>
+        <p className="text-xs text-[#C2A4F4]/80">Your cart is empty.</p>
       ) : (
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span className="font-semibold text-slate-800">{cart.restaurant_name}</span>
-            <Badge className="bg-orange-100 text-orange-700">ETA ~{cart.eta_minutes}m</Badge>
+          <div className="flex items-center justify-between text-xs text-[#C2A4F4]">
+            <span className="font-semibold text-[#F0E8FF]">{cart.restaurant_name}</span>
+            <Badge className="bg-[#8B4AE3]/30 text-[#F0E8FF]">ETA ~{cart.eta_minutes}m</Badge>
           </div>
 
-          <div className="divide-y divide-orange-100">
+          <div className="divide-y divide-[#C2A4F4]/15">
             {cart.items.map((item) => (
               <div key={item.dish_id} className="flex items-center justify-between py-2 text-xs">
                 <div>
-                  <div className="font-medium text-slate-900">{item.name}</div>
-                  <div className="text-slate-500">₹{item.unit_price} each</div>
+                  <div className="font-medium text-[#F0E8FF]">{item.name}</div>
+                  <div className="text-[#C2A4F4]/80">₹{item.unit_price} each</div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="flex items-center rounded-lg border border-orange-200 bg-white/90">
+                  <div className="flex items-center rounded-full border border-[#C2A4F4]/30 bg-white/[0.08]">
                     <button
-                      className="px-2 py-0.5 text-slate-600 hover:text-brand"
+                      className="px-2 py-0.5 text-[#C2A4F4] hover:text-white"
                       onClick={() => onUpdateQty(item.dish_id, item.quantity - 1)}
                     >
                       -
                     </button>
-                    <span className="px-1.5 font-semibold text-slate-900">{item.quantity}</span>
+                    <span className="px-1.5 font-semibold text-[#F0E8FF]">{item.quantity}</span>
                     <button
-                      className="px-2 py-0.5 text-slate-600 hover:text-brand"
+                      className="px-2 py-0.5 text-[#C2A4F4] hover:text-white"
                       onClick={() => onUpdateQty(item.dish_id, item.quantity + 1)}
                     >
                       +
                     </button>
                   </div>
-                  <span className="w-12 text-right font-semibold text-slate-900">₹{item.line_total}</span>
+                  <span className="w-12 text-right font-semibold text-[#F0E8FF]">₹{item.line_total}</span>
                 </div>
               </div>
             ))}
           </div>
 
-          <div className="space-y-1 border-t border-orange-100 pt-2 text-xs">
-            <div className="flex justify-between text-slate-500">
+          <div className="space-y-1 border-t border-[#C2A4F4]/20 pt-2 text-xs">
+            <div className="flex justify-between text-[#C2A4F4]">
               <span>Subtotal</span>
               <span>₹{cart.subtotal}</span>
             </div>
-            <div className="flex justify-between text-slate-500">
+            <div className="flex justify-between text-[#C2A4F4]">
               <span>Delivery fee</span>
               <span>{cart.delivery_fee === 0 ? "FREE" : `₹${cart.delivery_fee}`}</span>
             </div>
-            <div className="flex justify-between text-sm font-bold text-slate-900">
+            <div className="flex justify-between text-sm font-bold text-[#F0E8FF]">
               <span>Total</span>
               <span>₹{cart.total_amount}</span>
             </div>
           </div>
 
           {cart.requires_high_value_confirm && (
-            <p className="rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-xs text-amber-800">
+            <p className="rounded-2xl border border-amber-300/30 bg-amber-400/10 px-3 py-1.5 text-xs text-amber-200">
               ⚠️ Above ₹{cart.high_value_threshold}: Genie requires explicit second confirmation.
             </p>
           )}

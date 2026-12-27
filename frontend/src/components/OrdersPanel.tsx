@@ -20,8 +20,8 @@ export function OrdersPanel({
     <Card className="space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Bike className="h-4 w-4 text-brand" />
-          <h2 className="text-sm font-semibold text-slate-900">Live Order Tracker</h2>
+          <Bike className="h-4 w-4 text-[#C2A4F4]" />
+          <h2 className="text-sm font-semibold text-[#F0E8FF]">Live Order Tracker</h2>
         </div>
         <Button variant="ghost" size="sm" onClick={onRefresh}>
           <RefreshCw className="h-3.5 w-3.5" /> Refresh
@@ -29,7 +29,7 @@ export function OrdersPanel({
       </div>
 
       {orders.length === 0 ? (
-        <p className="text-xs text-slate-500">No orders placed yet.</p>
+        <p className="text-xs text-[#C2A4F4]/80">No orders placed yet.</p>
       ) : (
         <div className="space-y-3">
           {orders.slice(0, 5).map((order) => {
@@ -38,23 +38,23 @@ export function OrdersPanel({
             return (
               <div
                 key={order.order_id}
-                className="space-y-2 rounded-xl border border-orange-100 bg-white/80 p-3 text-xs shadow-sm"
+                className="space-y-2 rounded-2xl border border-[#C2A4F4]/25 bg-white/[0.06] p-3 text-xs backdrop-blur-md"
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-900">{order.order_id}</span>
+                  <span className="font-bold text-[#F0E8FF]">{order.order_id}</span>
                   <Badge
                     className={
                       order.status === "DELIVERED"
-                        ? "bg-emerald-100 text-emerald-700"
+                        ? "bg-emerald-500/20 text-emerald-200 border-emerald-400/30"
                         : order.status === "CANCELLED"
-                        ? "bg-red-100 text-red-700"
-                        : "bg-orange-100 text-orange-700"
+                        ? "bg-red-500/20 text-red-200 border-red-400/30"
+                        : "bg-[#8B4AE3]/35 text-[#F0E8FF]"
                     }
                   >
                     {order.status}
                   </Badge>
                 </div>
-                <div className="text-slate-500">
+                <div className="text-[#C2A4F4]">
                   {order.restaurant_name} • ₹{order.total_amount} • ETA ~{order.eta_minutes}m
                 </div>
                 {order.status !== "CANCELLED" && (
@@ -64,7 +64,7 @@ export function OrdersPanel({
                         key={s}
                         title={s}
                         className={`h-1.5 rounded-full ${
-                          idx <= stepIdx ? "bg-brand" : "bg-orange-100"
+                          idx <= stepIdx ? "bg-[#C2A4F4]" : "bg-white/15"
                         }`}
                       />
                     ))}

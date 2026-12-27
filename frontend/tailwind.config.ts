@@ -10,9 +10,15 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#fc8019",
-          dark: "#e56d0c",
+          DEFAULT: "#8B4AE3",
+          dark: "#4A1D78",
+          deep: "#190B2E",
+          soft: "#C2A4F4",
+          light: "#F0E8FF",
         },
+      },
+      fontFamily: {
+        sans: ['"Helvetica Neue"', "Helvetica", "Arial", "system-ui", "sans-serif"],
       },
     },
   },
