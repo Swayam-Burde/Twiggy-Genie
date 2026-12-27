@@ -57,19 +57,23 @@ export function OrdersPanel({
                 <div className="text-[#C2A4F4]">
                   {order.restaurant_name} • ₹{order.total_amount} • ETA ~{order.eta_minutes}m
                 </div>
-                {order.status !== "CANCELLED" && (
-                  <div className="grid grid-cols-5 gap-1 pt-1">
-                    {STEPS.map((s, idx) => (
-                      <div
-                        key={s}
-                        title={s}
-                        className={`h-1.5 rounded-full ${
-                          idx <= stepIdx ? "bg-[#C2A4F4]" : "bg-white/15"
-                        }`}
-                      />
-                    ))}
-                  </div>
-                )}
+                {order.status !== "CANCELLED" && (() => {
+                  const pct = Math.max(10, Math.round(((stepIdx + 1) / STEPS.length) * 100));
+                  return (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex justify-between text-[10px] text-[#C2A4F4]">
+                        <span>{order.status.replace(/_/g, " ")}</span>
+                        <span>{pct}%</span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-[#8B4AE3] via-[#C2A4F4] to-[#F0E8FF] shadow-[0_0_12px_rgba(194,164,244,0.65)] transition-all duration-700 ease-out"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })()}
                 {isCancellable && (
                   <Button variant="danger" size="sm" onClick={() => onCancel(order.order_id)}>
                     Cancel Order

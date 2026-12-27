@@ -7,9 +7,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Mic,
+  Moon,
   ShieldCheck,
   ShoppingCart,
   Sparkles,
+  Sun,
   Wrench,
 } from "lucide-react";
 import { Badge, Button, Card } from "@/components/ui/primitives";
@@ -128,7 +130,15 @@ const PREVIEW_CARDS = [
   },
 ];
 
-export function LandingPreview({ onGetStarted }: { onGetStarted: () => void }) {
+export function LandingPreview({
+  onGetStarted,
+  theme,
+  onToggleTheme,
+}: {
+  onGetStarted: () => void;
+  theme: "dark" | "light";
+  onToggleTheme: () => void;
+}) {
   const wheelRef = useRef<HTMLDivElement>(null);
 
   function scrollWheel(dir: -1 | 1) {
@@ -148,9 +158,14 @@ export function LandingPreview({ onGetStarted }: { onGetStarted: () => void }) {
             Twiggy Genie
           </span>
         </div>
-        <Button variant="secondary" size="sm" onClick={onGetStarted}>
-          Sign In / Sign Up
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={onToggleTheme} title="Toggle light/dark theme">
+            {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onGetStarted}>
+            Sign In / Sign Up
+          </Button>
+        </div>
       </header>
 
       {/* Hero Section */}

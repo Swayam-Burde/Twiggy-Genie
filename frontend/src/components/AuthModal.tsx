@@ -27,6 +27,16 @@ export function AuthModal({
 
   if (!open) return null;
 
+  function switchMode(signupMode: boolean) {
+    setIsSignup(signupMode);
+    setEmail("");
+    setPassword("");
+    setName("");
+    setCity("Bengaluru");
+    setDiet("veg");
+    setError("");
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -90,14 +100,14 @@ export function AuthModal({
           <Button
             type="button"
             variant={!isSignup ? "primary" : "secondary"}
-            onClick={() => setIsSignup(false)}
+            onClick={() => switchMode(false)}
           >
             Login
           </Button>
           <Button
             type="button"
             variant={isSignup ? "primary" : "secondary"}
-            onClick={() => setIsSignup(true)}
+            onClick={() => switchMode(true)}
           >
             Sign Up
           </Button>

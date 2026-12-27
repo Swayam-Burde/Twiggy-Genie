@@ -10,11 +10,13 @@ export function CartPanel({
   onClear,
   onUpdateQty,
   onConfirmOrder,
+  onViewMenu,
 }: {
   cart: CartData | null;
   onClear: () => void;
   onUpdateQty: (dishId: string, quantity: number) => void;
   onConfirmOrder: () => void;
+  onViewMenu?: () => void;
 }) {
   return (
     <Card className="space-y-3">
@@ -35,7 +37,17 @@ export function CartPanel({
       ) : (
         <div className="space-y-2.5">
           <div className="flex items-center justify-between text-xs text-[#C2A4F4]">
-            <span className="font-semibold text-[#F0E8FF]">{cart.restaurant_name}</span>
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-[#F0E8FF]">{cart.restaurant_name}</span>
+              {onViewMenu && cart.restaurant_id && (
+                <button
+                  onClick={onViewMenu}
+                  className="rounded-full border border-[#C2A4F4]/30 bg-white/[0.06] px-2 py-0.5 text-[10px] text-[#C2A4F4] hover:border-[#C2A4F4] hover:text-[#F0E8FF]"
+                >
+                  See Menu
+                </button>
+              )}
+            </div>
             <Badge className="bg-[#8B4AE3]/30 text-[#F0E8FF]">ETA ~{cart.eta_minutes}m</Badge>
           </div>
 
