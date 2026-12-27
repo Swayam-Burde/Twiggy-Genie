@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { PlusCircle, Send, Settings, Sparkles, UserCheck, Wrench } from "lucide-react";
+import { Mic, PlusCircle, Send, Settings, Sparkles, UserCheck, Volume2, VolumeX, Wrench } from "lucide-react";
 import {
   apiFetch,
   CartData,
@@ -28,6 +28,7 @@ interface ChatMessage {
 const QUICK_PROMPTS = [
   "order something spicy under 300 that arrives in 30 minutes, no peanuts",
   "get me a light jain lunch",
+  "bhai kuch veg spicy mangwa de 300 ke andar",
   "make it two",
   "yes",
 ];
@@ -68,6 +69,8 @@ export default function HomePage() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [sessionId, setSessionId] = useState(() => "web-" + Math.random().toString(36).slice(2, 10));
   const [activeTool, setActiveTool] = useState<string | null>(null);
+  const [voiceOut, setVoiceOut] = useState(false);
+  const [listening, setListening] = useState(false);
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   const refreshCartAndOrders = useCallback(async (tok: string) => {
@@ -197,6 +200,11 @@ export default function HomePage() {
             )
           );
           if (evt.cart) setCart(evt.cart);
+          if (voiceOut && typeof window !== "undefined" && "speechSynthesis" in window) {
+            const plain = (evt.reply || accText).replace(/[*_`#]/g, "");
+            window.speechSynthesis.cancel();
+            window.speechSynthesis.speak(new SpeechSynthesisUtterance(plain));
+          }
         } else if (evt.type === "error") {
           setMessages((prev) =>
             prev.map((m) =>
@@ -234,6 +242,15 @@ export default function HomePage() {
           </div>
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setVoiceOut((v) => !v)}
+            title="Toggle Genie voice read-aloud"
+          >
+            {voiceOut ? <Volume2 className="h-3.5 w-3.5 text-brand" /> : <VolumeX className="h-3.5 w-3.5" />}
+            {voiceOut ? "Voice On" : "Voice Off"}
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -366,10 +383,53 @@ export default function HomePage() {
             }}
             className="flex gap-2 border-t border-slate-800 bg-slate-950/70 p-3"
           >
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              title="Voice input (Web Speech API)"
+              onClick={() => {
+                const w = window as unknown as {
+                  SpeechRecognition?: new () => {
+                    lang: string;
+                    onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+                    onerror: () => void;
+                    onend: () => void;
+                    start: () => void;
+                  };
+                  webkitSpeechRecognition?: new () => {
+                    lang: string;
+                    onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+                    onerror: () => void;
+                    onend: () => void;
+                    start: () => void;
+                  };
+                };
+                const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
+                if (!SR) {
+                  alert("Speech recognition is not supported in this browser.");
+                  return;
+                }
+                const rec = new SR();
+                rec.lang = "en-IN";
+                setListening(true);
+                rec.onresult = (e) => {
+                  const transcript = e.results[0][0].transcript;
+                  setInput(transcript);
+                  setListening(false);
+                };
+                rec.onerror = () => setListening(false);
+                rec.onend = () => setListening(false);
+                rec.start();
+              }}
+              className={listening ? "border-red-500 text-red-400" : ""}
+            >
+              <Mic className="h-4 w-4" />
+            </Button>
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask Genie (e.g. 'spicy paneer under 300 in 30 mins')..."
+              placeholder="Ask Genie in English or Hinglish (e.g. 'spicy paneer under 300')..."
               disabled={sending}
             />
             <Button type="submit" disabled={sending || !input.trim()}>
