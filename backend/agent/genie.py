@@ -94,10 +94,11 @@ def _build_system_prompt(user: User) -> str:
         "5. If the user specifies multiple items with quantities (e.g. '1 butter chicken 3 garlic naan 1 dal fry'), add EVERY matched item with its exact quantity.\n"
         "6. Support multi-turn edits ('make it two', 'swap the paneer for something less spicy', 'something else' -> pick a DIFFERENT dish, never repeat the same one).\n"
         "7. If the cart already has items and the user asks to add something else ('add a sweet too', 'also get...', 'with it'), call view_cart first and try to add from the SAME restaurant_id (replace_cart_if_different_restaurant=false). If that restaurant doesn't have it (e.g. no cold drinks), search other open restaurants in the city and explain that Twiggy carts hold one restaurant at a time, offering to switch or browse other restaurants.\n"
-        "8. When the user asks for a meal/lunch/dinner/breakfast (e.g. 'light jain lunch'), NEVER pick a dessert/sweet (like Gulab Jamun, Rasmalai, Kulfi, Cake); pick a savory dish or light meal.\n"
-        "9. Always call preview_order, show the cart summary + total + ETA, and wait for explicit 'yes' before calling place_order.\n"
-        "10. If total_amount > ₹2,000, ask for a second explicit confirmation before calling place_order with confirm_high_value=true.\n"
-        "11. You understand both English and Hinglish."
+        "8. If the user asks to see more / view the menu of a restaurant ('see more from this restaurant', 'show menu', 'what else do they have'), call get_menu(restaurant_id) and list 6-8 safe dishes with price, spice level, and ETA, then ask which one they want to add.\n"
+        "9. When the user asks for a meal/lunch/dinner/breakfast (e.g. 'light jain lunch'), NEVER pick a dessert/sweet (like Gulab Jamun, Rasmalai, Kulfi, Cake); pick a savory dish or light meal.\n"
+        "10. Always call preview_order, show the cart summary + total + ETA, and wait for explicit 'yes' before calling place_order.\n"
+        "11. If total_amount > ₹2,000, ask for a second explicit confirmation before calling place_order with confirm_high_value=true.\n"
+        "12. You understand both English and Hinglish."
     )
 
 
@@ -583,12 +584,29 @@ def _run_deterministic_turn(
                     )
         return "You don't have any past orders yet! Tell me what cuisine or dish you'd like today.", state
 
-    if any(p in low for p in ("show menu", "what else do they have", "full menu")) and current_cart.get("restaurant_id"):
-        ok_m, menu = _run_tool_traced(db, user, "get_menu", {"restaurant_id": current_cart["restaurant_id"]}, trace, emit=emit)
-        if ok_m and menu.get("dishes"):
-            top_m = menu["dishes"][:6]
-            lines = [f"- **{d['name']}** — ₹{d['price']}, spice {d['spice_level']}/5, ~{d['delivery_eta_minutes']}m" for d in top_m]
-            return f"Safe menu highlights from **{current_cart['restaurant_name']}**:\n" + "\n".join(lines), state
+    if any(p in low for p in ("show menu", "what else", "full menu", "see more", "more from", "other dishes")):
+        target_rid = current_cart.get("restaurant_id")
+        target_rname = current_cart.get("restaurant_name")
+        if not target_rid and state.get("last_suggested_items"):
+            target_rid = state["last_suggested_items"][0].get("restaurant_id")
+            target_rname = state["last_suggested_items"][0].get("restaurant_name")
+        if target_rid:
+            ok_m, menu = _run_tool_traced(db, user, "get_menu", {"restaurant_id": target_rid}, trace, emit=emit)
+            if ok_m and menu.get("dishes"):
+                top_m = menu["dishes"][:8]
+                r_name = menu.get("restaurant", {}).get("name", target_rname or target_rid)
+                state["last_suggested_items"] = [{**d, "restaurant_name": r_name} for d in top_m]
+                state["last_suggested_ids"] = [d["id"] for d in top_m]
+                lines = [
+                    f"{idx + 1}. **{d['name']}** — ₹{d['price']}, spice {d['spice_level']}/5, ~{d['delivery_eta_minutes']}m"
+                    for idx, d in enumerate(top_m)
+                ]
+                return (
+                    f"Safe menu highlights from **{r_name}**:\n"
+                    + "\n".join(lines)
+                    + "\n\nReply with a number (1–8) or dish name to add!",
+                    state,
+                )
 
     # 3b. Picking from last suggested options by number ("1", "2", "option 2") or name
     last_suggested: list[dict[str, Any]] = state.get("last_suggested_items") or []
