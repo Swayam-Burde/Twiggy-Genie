@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Mic, PlusCircle, Send, Settings, Sparkles, UserCheck, Volume2, VolumeX, Wrench } from "lucide-react";
+import { Mic, Moon, PlusCircle, Send, Settings, Sparkles, Sun, UserCheck, Volume2, VolumeX, Wrench } from "lucide-react";
 import {
   apiFetch,
   CartData,
@@ -15,6 +15,7 @@ import { ProfileModal } from "@/components/ProfileModal";
 import { CartPanel } from "@/components/CartPanel";
 import { OrdersPanel } from "@/components/OrdersPanel";
 import { LandingPreview } from "@/components/LandingPreview";
+import { MenuModal } from "@/components/MenuModal";
 import { Badge, Button, Input } from "@/components/ui/primitives";
 
 interface ChatMessage {
@@ -26,13 +27,42 @@ interface ChatMessage {
   streaming?: boolean;
 }
 
-const QUICK_PROMPTS = [
-  "order something spicy under 300 that arrives in 30 minutes, no peanuts",
-  "get me a light jain lunch",
-  "bhai kuch veg spicy mangwa de 300 ke andar",
-  "make it two",
-  "yes",
-];
+function getQuickPrompts(user: UserProfile | null, cart: CartData | null): string[] {
+  if (cart && cart.items.length > 0) {
+    return ["make it two", "see more from this restaurant", "clear cart"];
+  }
+  if (!user) {
+    return ["spicy veg under ₹300 in 30 mins", "something sweet under ₹200"];
+  }
+  const budget = user.default_budget || 500;
+  const avoid = user.allergens.length ? `, no ${user.allergens[0]}` : "";
+
+  if (user.diet === "jain") {
+    return [
+      `light jain lunch${avoid}`,
+      `jain dinner under ₹${budget}${avoid}`,
+      `jain dessert under ₹200${avoid}`,
+    ];
+  }
+  if (user.diet === "eggetarian") {
+    return [
+      `egg dish under ₹${budget}${avoid}`,
+      `spicy veg under ₹${Math.min(300, budget)} in 30 mins${avoid}`,
+    ];
+  }
+  if (user.diet === "nonveg") {
+    return [
+      `chicken biryani under ₹${budget}${avoid}`,
+      `spicy butter chicken under ₹${budget}${avoid}`,
+      `something sweet under ₹200${avoid}`,
+    ];
+  }
+  return [
+    `spicy veg under ₹${Math.min(300, budget)} in 30 mins${avoid}`,
+    `paneer dish under ₹${budget}${avoid}`,
+    `bhai veg chaat mangwa de${avoid}`,
+  ];
+}
 
 function FormattedText({ text }: { text: string }) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g);
@@ -69,11 +99,41 @@ export default function HomePage() {
   const [sending, setSending] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [sessionId, setSessionId] = useState(() => "web-" + Math.random().toString(36).slice(2, 10));
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const [voiceOut, setVoiceOut] = useState(false);
   const [listening, setListening] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const chatEndRef = useRef<HTMLDivElement>(null);
+  const recRef = useRef<{ stop: () => void } | null>(null);
+  const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const savedTheme = (localStorage.getItem("twiggy_theme") as "dark" | "light") || "dark";
+    setTheme(savedTheme);
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  }, []);
+
+  function resetChat(greeting?: string) {
+    setSessionId("web-" + Math.random().toString(36).slice(2, 10));
+    setMessages([
+      {
+        id: "welcome-" + Date.now(),
+        role: "assistant",
+        content:
+          greeting ||
+          "Hi! I'm Genie, your Twiggy AI food assistant. Tell me what you're craving—I enforce your diet & allergen profile on every MCP tool call.",
+      },
+    ]);
+  }
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    localStorage.setItem("twiggy_theme", next);
+    document.documentElement.setAttribute("data-theme", next);
+  }
 
   const refreshCartAndOrders = useCallback(async (tok: string) => {
     if (!tok) return;
@@ -225,7 +285,11 @@ export default function HomePage() {
   if (!token || !user) {
     return (
       <>
-        <LandingPreview onGetStarted={() => setAuthOpen(true)} />
+        <LandingPreview
+          onGetStarted={() => setAuthOpen(true)}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
         <AuthModal
           open={authOpen}
           onClose={() => setAuthOpen(false)}
@@ -233,7 +297,7 @@ export default function HomePage() {
             localStorage.setItem("twiggy_token", newTok);
             setToken(newTok);
             setUser(newUser);
-            setSessionId("web-" + Math.random().toString(36).slice(2, 10));
+            resetChat();
             await refreshCartAndOrders(newTok);
           }}
         />
@@ -258,6 +322,14 @@ export default function HomePage() {
           <Button
             variant="ghost"
             size="sm"
+            onClick={toggleTheme}
+            title="Toggle light/dark theme"
+          >
+            {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => setVoiceOut((v) => !v)}
             title="Toggle Genie voice read-aloud"
           >
@@ -267,16 +339,7 @@ export default function HomePage() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => {
-              setSessionId("web-" + Math.random().toString(36).slice(2, 10));
-              setMessages([
-                {
-                  id: "welcome-" + Date.now(),
-                  role: "assistant",
-                  content: "Started a fresh chat! Tell me what you'd like to eat.",
-                },
-              ]);
-            }}
+            onClick={() => resetChat("Started a fresh chat! Tell me what you'd like to eat.")}
           >
             <PlusCircle className="h-3.5 w-3.5" /> New Chat
           </Button>
@@ -295,6 +358,7 @@ export default function HomePage() {
               setUser(null);
               setCart(null);
               setOrders([]);
+              resetChat();
             }}
           >
             Sign Out
@@ -390,7 +454,7 @@ export default function HomePage() {
 
           {/* Quick Chips */}
           <div className="flex gap-2 overflow-x-auto border-t border-[#C2A4F4]/20 bg-white/[0.03] px-4 py-2">
-            {QUICK_PROMPTS.map((q) => (
+            {getQuickPrompts(user, cart).map((q) => (
               <button
                 key={q}
                 onClick={() => handleSend(q)}
@@ -413,23 +477,27 @@ export default function HomePage() {
               type="button"
               variant="secondary"
               size="sm"
-              title="Voice input (Web Speech API)"
+              title="Voice input (auto-sends after 2.5s pause)"
               onClick={() => {
+                if (listening && recRef.current) {
+                  recRef.current.stop();
+                  return;
+                }
+                type SRInstance = {
+                  lang: string;
+                  continuous: boolean;
+                  interimResults: boolean;
+                  onresult: (e: {
+                    results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }>;
+                  }) => void;
+                  onerror: () => void;
+                  onend: () => void;
+                  start: () => void;
+                  stop: () => void;
+                };
                 const w = window as unknown as {
-                  SpeechRecognition?: new () => {
-                    lang: string;
-                    onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-                    onerror: () => void;
-                    onend: () => void;
-                    start: () => void;
-                  };
-                  webkitSpeechRecognition?: new () => {
-                    lang: string;
-                    onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-                    onerror: () => void;
-                    onend: () => void;
-                    start: () => void;
-                  };
+                  SpeechRecognition?: new () => SRInstance;
+                  webkitSpeechRecognition?: new () => SRInstance;
                 };
                 const SR = w.SpeechRecognition || w.webkitSpeechRecognition;
                 if (!SR) {
@@ -438,17 +506,52 @@ export default function HomePage() {
                 }
                 const rec = new SR();
                 rec.lang = "en-IN";
+                rec.continuous = true;
+                rec.interimResults = true;
+                recRef.current = rec;
+                let latestTranscript = "";
+
+                const finalizeAndSend = () => {
+                  if (silenceTimerRef.current) {
+                    clearTimeout(silenceTimerRef.current);
+                    silenceTimerRef.current = null;
+                  }
+                  try {
+                    rec.stop();
+                  } catch {
+                    // ignore
+                  }
+                  setListening(false);
+                  recRef.current = null;
+                  const text = latestTranscript.trim();
+                  if (text) {
+                    setInput("");
+                    handleSend(text);
+                  }
+                };
+
                 setListening(true);
                 rec.onresult = (e) => {
-                  const transcript = e.results[0][0].transcript;
-                  setInput(transcript);
+                  let combined = "";
+                  for (let i = 0; i < e.results.length; i++) {
+                    combined += e.results[i][0].transcript + " ";
+                  }
+                  latestTranscript = combined.trim();
+                  setInput(latestTranscript);
+                  if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+                  silenceTimerRef.current = setTimeout(finalizeAndSend, 2500);
+                };
+                rec.onerror = () => {
+                  if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+                  setListening(false);
+                  recRef.current = null;
+                };
+                rec.onend = () => {
                   setListening(false);
                 };
-                rec.onerror = () => setListening(false);
-                rec.onend = () => setListening(false);
                 rec.start();
               }}
-              className={listening ? "border-red-500 text-red-400" : ""}
+              className={listening ? "border-red-400 bg-red-500/20 text-red-200 animate-pulse" : ""}
             >
               <Mic className="h-4 w-4" />
             </Button>
@@ -468,6 +571,7 @@ export default function HomePage() {
         <aside className="space-y-4 lg:col-span-4">
           <CartPanel
             cart={cart}
+            onViewMenu={() => setMenuOpen(true)}
             onClear={async () => {
               const c = await apiFetch<CartData>("/api/cart/clear", token, { method: "POST" });
               setCart(c);
@@ -528,7 +632,7 @@ export default function HomePage() {
           localStorage.setItem("twiggy_token", newTok);
           setToken(newTok);
           setUser(newUser);
-          setSessionId("web-" + Math.random().toString(36).slice(2, 10));
+          resetChat();
           await refreshCartAndOrders(newTok);
         }}
       />
@@ -539,6 +643,15 @@ export default function HomePage() {
         user={user}
         onClose={() => setProfileOpen(false)}
         onUpdated={(u) => setUser(u)}
+      />
+
+      <MenuModal
+        open={menuOpen}
+        token={token}
+        restaurantId={cart?.restaurant_id || null}
+        restaurantName={cart?.restaurant_name || null}
+        onClose={() => setMenuOpen(false)}
+        onCartUpdated={(updated) => setCart(updated)}
       />
     </div>
   );
